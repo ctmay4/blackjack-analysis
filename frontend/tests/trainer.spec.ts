@@ -1,6 +1,7 @@
 import { test, expect, readSaved, startPractice } from "./helpers";
 import type { Page } from "@playwright/test";
 import { rulePresets } from "../src/rule-presets";
+import { defaults } from "../src/engine/session-config";
 
 async function start(page: Page) {
   await page.goto("/");
@@ -10,10 +11,67 @@ async function start(page: Page) {
   ).toBeVisible();
 }
 
+test("quick start uses recommended settings without opening the setup form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Start practice" }),
+  ).toBeInViewport();
+  await expect(page.getByLabel("Practice focus")).toBeHidden();
+  await startPractice(page);
+  expect((await readSaved(page))!.trainer.config).toEqual(defaults);
+});
+
+test("a missed opening explains the recommendation and offers a confirmed drill after settlement", async ({
+  page,
+}) => {
+  await start(page);
+  await page.getByRole("button", { name: "Hit H", exact: true }).click();
+  const feedback = page.locator(".feedback");
+  await expect(feedback).toContainText("Better move: stand");
+  await expect(feedback).toContainText("ace is already counting as 11");
+  const drill = page.getByRole("button", { name: "Practice this matchup" });
+  await expect(drill).toBeHidden();
+  await page.getByRole("button", { name: "Stand S", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Next hand" })).toBeVisible();
+  await expect(drill).toBeVisible();
+  const before = (await readSaved(page))!;
+  await page.reload();
+  await expect(drill).toBeEnabled();
+  await drill.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Practice this matchup" });
+  await expect(dialog).toContainText("saved to history and replaced");
+  await dialog.getByRole("button", { name: "Back to practice" }).click();
+  await expect(drill).toBeFocused();
+  expect(await readSaved(page)).toEqual(before);
+  await drill.click();
+  await dialog.getByRole("button", { name: "Confirm chart drill" }).click();
+  await expect(dialog).toHaveCount(0);
+  const after = (await readSaved(page))!;
+  expect(after.id).not.toBe(before.id);
+  expect(after.trainer.config).toMatchObject({
+    practice: "targeted",
+    rules: before.trainer.config.rules,
+    feedback_mode: before.trainer.config.feedback_mode,
+  });
+  expect(after.trainer.config.target).toEqual({
+    kind: "soft",
+    player: 8,
+    dealer: 2,
+  });
+  await page.getByRole("button", { name: "Open saved history" }).click();
+  await expect(page.getByLabel("Cumulative statistics")).toContainText(
+    "1 ended sessions",
+  );
+});
+
 test("rule presets replace all rules, preserve training settings, and resume", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   const preset = page.getByLabel("Rule preset", { exact: true });
   await expect(preset).toHaveValue("six-deck-s17");
   await page.getByLabel("Practice focus").selectOption("surrender");
@@ -30,7 +88,7 @@ test("rule presets replace all rules, preserve training settings, and resume", a
   await page.getByLabel("One card on split aces", { exact: true }).uncheck();
   await expect(preset).toHaveValue("custom");
   await expect(
-    page.getByRole("button", { name: "Start practice" }),
+    page.getByRole("button", { name: "Start custom practice" }),
   ).toBeDisabled();
   for (const item of rulePresets) {
     await preset.selectOption(item.id);
@@ -57,10 +115,10 @@ test("rule presets replace all rules, preserve training settings, and resume", a
       page.getByLabel("Late surrender", { exact: true }),
     ).toBeChecked({ checked: item.rules.allow_surrender });
     await expect(
-      page.getByRole("button", { name: "Start practice" }),
+      page.getByRole("button", { name: "Start custom practice" }),
     ).toBeEnabled({ enabled: item.rules.allow_surrender });
   }
-  await startPractice(page);
+  await startPractice(page, true);
   const saved = await readSaved(page);
   expect(saved!.trainer.config).toMatchObject({
     rules: rulePresets[3].rules,
@@ -131,9 +189,10 @@ test("chart drills confirm replacement, repeat the target, resume, and return to
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Feedback mode").selectOption("delayed");
   await page.getByLabel("Wager", { exact: true }).fill("50");
-  await startPractice(page);
+  await startPractice(page, true);
   const before = await readSaved(page);
   await page.getByRole("button", { name: "Open strategy chart" }).click();
   const cell = page.getByRole("button", {
@@ -328,8 +387,9 @@ test("mobile pair practice and splits fit without horizontal page overflow", asy
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Practice focus").selectOption("pair");
-  await startPractice(page);
+  await startPractice(page, true);
   await page.getByRole("button", { name: "Split P", exact: true }).click();
   await expect(page.locator(".player-hand")).toHaveCount(2);
   await expect(page.locator(".split-active")).toHaveCount(1);
@@ -439,9 +499,10 @@ test("delayed feedback, surrender practice, and desktop layout", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Feedback mode").selectOption("delayed");
   await page.getByLabel("Practice focus").selectOption("soft");
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await startPractice(page, true);
   await page.getByRole("button", { name: "Hit H", exact: true }).click();
   await expect(page.locator('.feedback[role="status"]')).toContainText(
     "Feedback after the round",

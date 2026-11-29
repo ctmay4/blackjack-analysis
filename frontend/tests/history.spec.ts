@@ -71,8 +71,9 @@ test("replaced sessions retain correction attempts and support mistakes-only rev
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Feedback mode").selectOption("correction");
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await page.getByRole("button", { name: "Start custom practice" }).click();
   await page.getByRole("button", { name: "Hit H", exact: true }).click();
   await expect(page.locator(".feedback.mistake")).toBeVisible();
   await expect(
@@ -245,8 +246,9 @@ for (const width of [320, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
+    await page.getByText("Customize practice", { exact: true }).click();
     await page.getByLabel("Feedback mode").selectOption("correction");
-    await startPractice(page);
+    await startPractice(page, true);
     await page.getByRole("button", { name: "Hit H", exact: true }).click();
     await end(page);
     await openHistory(page);

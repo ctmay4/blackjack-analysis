@@ -80,7 +80,13 @@ export interface SessionToken {
   session_id: string;
   revision: number;
 }
-export interface Snapshot extends SessionSnapshot, SessionToken {}
+export interface PracticeCoaching {
+  reason: string | null;
+  missedOpening: PracticeTarget | null;
+}
+export interface Snapshot extends SessionSnapshot, SessionToken {
+  coaching?: PracticeCoaching;
+}
 export interface ChartSection {
   name: string;
   rows: { label: string; actions: Action[] }[];

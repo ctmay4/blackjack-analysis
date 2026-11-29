@@ -27,7 +27,7 @@ export const test = base.extend<{ seeded: void }>({
 });
 export { expect };
 
-export async function startPractice(page: Page) {
+export async function startPractice(page: Page, custom = false) {
   // On narrow screens the asynchronous offline-ready notice can appear
   // between pointerdown and pointerup over Start practice, cancelling its click.
   // Wait for and dismiss the real notice, rather than retrying a mutation.
@@ -45,7 +45,11 @@ export async function startPractice(page: Page) {
     .getByRole("button", { name: "Dismiss", exact: true })
     .click();
   await expect(availability).toHaveCount(0);
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await page
+    .getByRole("button", {
+      name: custom ? "Start custom practice" : "Start practice",
+    })
+    .click();
   await expect(
     page.getByRole("region", { name: "Blackjack practice table" }),
   ).toBeVisible();

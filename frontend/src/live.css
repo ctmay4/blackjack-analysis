@@ -90,6 +90,27 @@
 .setup-panel .dialog-intro {
   margin-bottom: 20px;
 }
+.setup-customize {
+  margin-top: 16px;
+  border-block: 1px solid var(--line);
+}
+.setup-customize-toggle {
+  min-height: 44px;
+  width: 100%;
+  text-align: start;
+}
+.setup-customize-toggle::before {
+  content: "▸ " / "";
+}
+.setup-customize-toggle[aria-expanded="true"]::before {
+  content: "▾ " / "";
+}
+.feedback p.feedback-reason {
+  margin-top: 8px;
+}
+.matchup-drill {
+  min-height: 44px;
+}
 .loading-state {
   padding: 100px 20px;
   text-align: center;
@@ -362,5 +383,13 @@
   }
   .bankroll-panel .bankroll-bottom {
     font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .page-heading > div:first-child > p {
+    display: none;
+  }
+  .heading-tools {
+    margin-top: 4px;
   }
 }

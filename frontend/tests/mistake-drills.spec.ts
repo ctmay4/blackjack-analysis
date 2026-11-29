@@ -4,8 +4,9 @@ test("frequently missed practice uses saved mistakes with fresh scores after rel
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Feedback mode").selectOption("correction");
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await page.getByRole("button", { name: "Start custom practice" }).click();
   await page.getByRole("button", { name: "Hit H", exact: true }).click();
   await expect(page.locator(".feedback.mistake")).toBeVisible();
   await expect(
@@ -19,8 +20,9 @@ test("frequently missed practice uses saved mistakes with fresh scores after rel
     page.getByRole("heading", { name: "Set up your practice" }),
   ).toBeVisible();
   await page.reload();
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Practice focus").selectOption("missed");
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await page.getByRole("button", { name: "Start custom practice" }).click();
   await page.getByRole("button", { name: "Open session settings" }).click();
   await expect(page.getByLabel("Practice focus")).toHaveValue("missed");
   await page.keyboard.press("Escape");

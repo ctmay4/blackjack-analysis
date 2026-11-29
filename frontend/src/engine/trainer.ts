@@ -5,14 +5,17 @@ import type { StatsCheckpoint, TrainerCheckpoint } from "./checkpoint";
 import { BlackjackGame, handValue, isBlackjack } from "./game";
 import { sessionConfig } from "./session-config";
 import { targetCards } from "./practice-target";
+import type { PracticeTarget } from "./practice-target";
 import { Strategy } from "./strategy";
 import type { Action, Recommendation } from "./types";
 import type {
   ChartSection,
   Config,
   Feedback,
+  PracticeCoaching,
   SessionSnapshot,
 } from "./session-types";
+import { strategyReason } from "./strategy-reason";
 
 type HandKind = Recommendation["handKind"];
 const kinds: HandKind[] = ["hard", "soft", "pair"];
@@ -291,6 +294,12 @@ export class TrainerSession {
     const attempt = { action, recommendation, correct, opening };
     if (this.configValue.feedback_mode === "correction" && !correct) {
       this.score(attempt);
+      // Keep one opening miss for the drill link after the retry and on refresh.
+      if (
+        opening &&
+        !this.attempts.some((item) => item.opening && !item.correct)
+      )
+        this.attempts.push(attempt);
       this.feedback = feedback(
         `Try again — ${recommendation.explanation}`,
         action,
@@ -493,6 +502,56 @@ export class TrainerSession {
         ),
       })),
     }));
+  }
+  /** Only teach from scored choices; never expose feedback for a pending round. */
+  practiceCoaching(): PracticeCoaching | undefined {
+    const round = this.round;
+    const complete = round.status === "complete";
+    const delayed = this.configValue.feedback_mode === "delayed";
+    if (delayed && !complete) return;
+
+    const openingMiss = this.attempts.find(
+      (item) => item.opening && !item.correct,
+    );
+    const recommendation = delayed
+      ? (openingMiss ?? this.attempts.find((item) => !item.correct))
+          ?.recommendation
+      : this.feedback.correct === false
+        ? this.feedback.recommendation
+        : null;
+    let missedOpening: PracticeTarget | null = null;
+    if (complete && openingMiss) {
+      const [first, second] = round.hands[0].cards;
+      const dealer = openingMiss.recommendation.dealerCard;
+      if (round.splitsUsed > 0 || first.value === second?.value)
+        missedOpening = { kind: "pair", player: first.value, dealer };
+      else if (second && (first.value === 11 || second.value === 11))
+        missedOpening = {
+          kind: "soft",
+          player: Math.min(first.value, second.value),
+          dealer,
+        };
+      else if (second)
+        missedOpening = {
+          kind: "hard",
+          player: first.value + second.value,
+          dealer,
+        };
+
+      const current = this.configValue.target;
+      if (
+        missedOpening &&
+        current?.kind === missedOpening.kind &&
+        current.player === missedOpening.player &&
+        current.dealer === missedOpening.dealer
+      )
+        missedOpening = null;
+    }
+    if (recommendation || missedOpening)
+      return {
+        reason: recommendation ? strategyReason(recommendation) : null,
+        missedOpening,
+      };
   }
   snapshot(): SessionSnapshot {
     const state = this.round,

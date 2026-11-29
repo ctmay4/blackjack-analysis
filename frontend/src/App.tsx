@@ -20,7 +20,12 @@ import { matchingRulePreset, rulePresets } from "./rule-presets";
 import { chartTarget, targetLabel } from "./engine/practice-target";
 import type { PracticeTarget } from "./engine/practice-target";
 import type { Action, CardData } from "./engine/types";
-import type { ChartSection, Config, Snapshot } from "./engine/session-types";
+import type {
+  ChartSection,
+  Config,
+  SessionToken,
+  Snapshot,
+} from "./engine/session-types";
 import { SessionError, sessionController } from "./session-controller";
 
 const money = (value: number) =>
@@ -53,6 +58,7 @@ const controls: { action: Action; label: string; key: string }[] = [
 type Overlay =
   | "settings"
   | "chart"
+  | "drill"
   | "stats"
   | "help"
   | "summary"
@@ -250,7 +256,7 @@ function Settings({
       <p className="dialog-intro">
         {existing
           ? "Choose your next focus. Starting a new session saves the current session to history, then resets the hands, bankroll, and statistics."
-          : "Set your pace. All money is virtual, and there’s no timer."}
+          : "Choose what to practice and when to see feedback."}
       </p>
       <fieldset disabled={busy} className="settings-fields">
         <label className="field">
@@ -446,7 +452,7 @@ function Settings({
           {busy
             ? "Starting…"
             : !existing
-              ? "Start practice →"
+              ? "Start custom practice →"
               : confirming
                 ? "Confirm new session"
                 : "Start new session"}
@@ -458,6 +464,56 @@ function Settings({
         aren’t capped by your virtual bankroll.
       </p>
     </form>
+  );
+}
+
+function SetupOptions({
+  busy,
+  onSubmit,
+}: {
+  busy: boolean;
+  onSubmit: (config: Config) => void;
+}) {
+  const [customizing, setCustomizing] = useState(false);
+  return (
+    <>
+      <p className="dialog-intro" id="quick-start-defaults">
+        Recommended: all hands, immediate feedback, and a six-deck table. All
+        money is virtual.
+      </p>
+      <button
+        className="button primary full-width"
+        aria-describedby="quick-start-defaults"
+        disabled={busy}
+        onClick={() => onSubmit(defaults)}
+      >
+        {busy ? "Starting…" : "Start practice →"}
+      </button>
+      <div className="setup-customize">
+        <button
+          type="button"
+          className="text-button setup-customize-toggle"
+          aria-expanded={customizing}
+          aria-controls="setup-custom-settings"
+          onClick={() => setCustomizing(!customizing)}
+        >
+          Customize practice
+        </button>
+        <div id="setup-custom-settings" hidden={!customizing}>
+          <Settings
+            initial={defaults}
+            existing={false}
+            busy={busy}
+            onSubmit={onSubmit}
+          />
+        </div>
+      </div>
+      {!customizing && (
+        <p className="form-note">
+          Saved in this browser. Refreshing resumes your hand.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -564,6 +620,8 @@ export default function App() {
   const [chart, setChart] = useState<ChartSection[] | null>(null);
   const [chartError, setChartError] = useState("");
   const [drillTarget, setDrillTarget] = useState<PracticeTarget | null>(null);
+  const [feedbackDrillSource, setFeedbackDrillSource] =
+    useState<SessionToken | null>(null);
   const [chartCursor, setChartCursor] = useState<Record<string, number>>({});
   const chartReturnFocus = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -802,6 +860,14 @@ export default function App() {
       : complete
         ? "complete"
         : "";
+  const feedbackDrill = state?.coaching?.missedOpening;
+  const selectedDrill =
+    overlay === "drill"
+      ? feedbackDrillSource?.session_id === state?.session_id &&
+        feedbackDrillSource?.revision === state?.revision
+        ? feedbackDrill
+        : null
+      : drillTarget;
 
   return (
     <div
@@ -961,14 +1027,9 @@ export default function App() {
               className="panel setup-panel"
               aria-labelledby="setup-title"
             >
-              <div className="eyebrow">MAKE IT YOURS</div>
+              <div className="eyebrow">QUICK START</div>
               <h2 id="setup-title">Set up your practice</h2>
-              <Settings
-                initial={defaults}
-                existing={false}
-                busy={busy}
-                onSubmit={saveSettings}
-              />
+              <SetupOptions busy={busy} onSubmit={saveSettings} />
             </section>
           </div>
         ) : (
@@ -1144,6 +1205,11 @@ export default function App() {
                         {feedbackTitle}
                       </strong>
                       <p>{state.feedback}</p>
+                      {state.coaching?.reason && (
+                        <p className="feedback-reason">
+                          {state.coaching.reason}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="actions" ref={actionsRef}>
@@ -1179,6 +1245,21 @@ export default function App() {
                         ))
                     )}
                   </div>
+                  {feedbackDrill && (
+                    <button
+                      className="text-button matchup-drill"
+                      disabled={busy}
+                      onClick={() => {
+                        setFeedbackDrillSource({
+                          session_id: state.session_id,
+                          revision: state.revision,
+                        });
+                        open("drill");
+                      }}
+                    >
+                      Practice this matchup <span aria-hidden="true">↗</span>
+                    </button>
+                  )}
                   <div className="action-footer">
                     <span>
                       {busy
@@ -1283,6 +1364,7 @@ export default function App() {
               timed: "Timed practice",
               settings: "Session settings",
               chart: "Strategy chart",
+              drill: "Practice this matchup",
               stats: "Your progress",
               help: "At your fingertips",
               summary: "Session summary",
@@ -1296,6 +1378,7 @@ export default function App() {
               timed: "PRACTICE AT YOUR PACE",
               settings: "MAKE IT YOURS",
               chart: "A LITTLE GUIDANCE",
+              drill: "REVIEW AN OPENING MISS",
               stats: "SMALL WINS ADD UP",
               help: "FIND YOUR FLOW",
               summary: "ONE HAND BETTER",
@@ -1368,18 +1451,20 @@ export default function App() {
             />
           )}
           {overlay === "help" && <Help />}
-          {overlay === "chart" && (
+          {(overlay === "chart" || overlay === "drill") && (
             <>
-              <p className="dialog-intro">
-                Two-card opening decisions for your selected rules. Subsequent
-                hits and split restrictions can change the best move. Select a
-                cell to practice its representative two-card hand and dealer
-                upcard. Keyboard: Tab to a chart cell, then use arrow keys to
-                move between cells and Enter to select.
-              </p>
-              {drillTarget && state ? (
+              {overlay === "chart" && (
+                <p className="dialog-intro">
+                  Two-card opening decisions for your selected rules. Subsequent
+                  hits and split restrictions can change the best move. Select a
+                  cell to practice its representative two-card hand and dealer
+                  upcard. Keyboard: Tab to a chart cell, then use arrow keys to
+                  move between cells and Enter to select.
+                </p>
+              )}
+              {selectedDrill && state ? (
                 <div>
-                  <h3>{targetLabel(drillTarget)}</h3>
+                  <h3>{targetLabel(selectedDrill)}</h3>
                   <p className="confirmation">
                     Start this chart drill? Your current session will be saved
                     to history and replaced. Hands, bankroll, and statistics
@@ -1396,7 +1481,7 @@ export default function App() {
                       saveSettings({
                         ...state.config,
                         practice: "targeted",
-                        target: drillTarget,
+                        target: selectedDrill,
                       })
                     }
                   >
@@ -1405,11 +1490,19 @@ export default function App() {
                   <button
                     className="button secondary full-width"
                     disabled={busy}
-                    onClick={() => setDrillTarget(null)}
+                    onClick={() =>
+                      overlay === "drill"
+                        ? setOverlay(null)
+                        : setDrillTarget(null)
+                    }
                   >
-                    Back to chart
+                    {overlay === "drill" ? "Back to practice" : "Back to chart"}
                   </button>
                 </div>
+              ) : overlay === "drill" ? (
+                <p className="dialog-intro">
+                  The opening matchup is no longer available.
+                </p>
               ) : chartError ? (
                 <div className="form-warning" role="alert">
                   <p>{chartError}</p>

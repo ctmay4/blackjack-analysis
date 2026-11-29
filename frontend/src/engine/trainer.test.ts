@@ -89,6 +89,51 @@ describe("teaching choices and scoring", () => {
 });
 
 describe("presentation privacy and isolation", () => {
+  it("explains an opening miss without offering a drill before round settlement", () => {
+    const trainer = session([10, 2, 9, 8, 5, 2]);
+    expect(trainer.practiceCoaching()).toBeUndefined();
+    trainer.choose("hit");
+    expect(trainer.practiceCoaching()).toMatchObject({
+      reason: expect.stringContaining("Another card could bust"),
+      missedOpening: null,
+    });
+    trainer.choose("stand");
+    const restored = TrainerSession.restore(trainer.checkpoint());
+    expect(restored.practiceCoaching()?.missedOpening).toEqual({
+      kind: "hard",
+      player: 13,
+      dealer: 2,
+    });
+  });
+
+  it("offers the original soft matchup even when the hit changed the hand total", () => {
+    const trainer = session([10, 7, 9, 7, 11, 7], { feedback_mode: "delayed" });
+    trainer.choose("hit");
+    expect(trainer.practiceCoaching()).toBeUndefined();
+    trainer.choose("stand");
+    expect(trainer.practiceCoaching()).toMatchObject({
+      reason: expect.stringContaining("ace is already counting as 11"),
+      missedOpening: { kind: "soft", player: 7, dealer: 7 },
+    });
+  });
+
+  it("keeps a correction miss through retry, split settlement, and refresh", () => {
+    let trainer = session([10, 10, 2, 10, 3, 10, 8, 8, 6], {
+      feedback_mode: "correction",
+    });
+    trainer.choose("stand");
+    expect(trainer.practiceCoaching()?.missedOpening).toBeNull();
+    trainer = TrainerSession.restore(trainer.checkpoint());
+    trainer.choose("split");
+    trainer.choose("double");
+    trainer.choose("double");
+    expect(trainer.practiceCoaching()?.missedOpening).toEqual({
+      kind: "pair",
+      player: 8,
+      dealer: 6,
+    });
+  });
+
   it("masks the hole card, dealer total, and recommendation until appropriate", () => {
     const trainer = session([7, 6, 10, 10]);
     expect(trainer.recommendation?.action).toBe("hit");

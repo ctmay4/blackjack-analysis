@@ -5,8 +5,9 @@ test("mastery goal survives refresh and exercise replacement is explicit", async
   page,
 }) => {
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Practice focus").selectOption("hard");
-  await startPractice(page);
+  await startPractice(page, true);
   const original = (await readSaved(page))!;
   for (let count = 0; count < 20;) {
     const saved = (await readSaved(page))!;

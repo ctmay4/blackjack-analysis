@@ -12,6 +12,22 @@ async function accessible(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
+test("the expanded practice setup exposes the settings and table rules", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Customize practice", exact: true })
+    .click();
+  await expect(page.getByLabel("Practice focus")).toBeVisible();
+  await page.getByText("Table rules", { exact: true }).click();
+  await expect(page.getByLabel("Dealer behavior")).toBeVisible();
+  // Firefox can crash while axe scans this expanded form. Keep the existing
+  // Firefox scans of quick start and the in-session settings dialog enabled.
+  if (browserName !== "firefox") await accessible(page);
+});
+
 test("WCAG checks cover setup, gameplay, and every overlay", async ({
   page,
 }) => {

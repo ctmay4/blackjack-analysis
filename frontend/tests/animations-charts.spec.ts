@@ -36,8 +36,9 @@ test("charts show real weighted history across sessions and survive refresh on m
   // Each archive gets a distinct time even if the host clock changes mid-test.
   await page.clock.setFixedTime(new Date("2026-01-01T12:00:00Z"));
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Feedback mode").selectOption("correction");
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await page.getByRole("button", { name: "Start custom practice" }).click();
   await page.getByRole("button", { name: "Hit H", exact: true }).click();
   await expect(page.locator(".feedback.mistake")).toBeVisible();
   await page.getByRole("button", { name: "Stand S", exact: true }).click();

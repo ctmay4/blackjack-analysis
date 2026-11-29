@@ -110,11 +110,15 @@ function check(current: CurrentSession, token: SessionToken) {
       "This session changed in another tab. Your choice was not replayed.",
     );
 }
-const snapshot = (value: CurrentSession): Snapshot => ({
-  ...value.session.snapshot(),
-  session_id: value.id,
-  revision: value.revision,
-});
+const snapshot = (value: CurrentSession): Snapshot => {
+  const coaching = value.session.practiceCoaching();
+  return {
+    ...value.session.snapshot(),
+    session_id: value.id,
+    revision: value.revision,
+    ...(coaching ? { coaching } : {}),
+  };
+};
 const saved = (value: CurrentSession): SavedSession => ({
   version: 1,
   id: value.id,

@@ -46,6 +46,9 @@ See [`frontend/README.md`](frontend/README.md) for architecture and testing.
 
 ### Basic-strategy practice
 
+- **Start practice** deals immediately with the recommended settings: all hands,
+  immediate feedback, and a six-deck table. Open **Customize practice** to change
+  the setup before dealing.
 - Practice all, hard, soft, pair, surrender, or frequently missed opening hands.
 - **Start timed practice** in the Basic strategy table header opens
   a setup popup with the duration and timer details. Choose 1-, 3-, or 5-minute
@@ -57,6 +60,9 @@ See [`frontend/README.md`](frontend/README.md) for architecture and testing.
   the timer runs; delayed feedback can include choices made before starting or
   while paused. Normal correction-mode scoring still applies.
 - Choose immediate feedback, require-correction, or delayed feedback.
+- Missed decisions include a short strategy explanation. After a round with a
+  missed opening decision, **Practice this matchup** opens the chart drill
+  confirmation; it never replaces the session without your approval.
 - Open **Mastery exercises** in the top toolbar for a session goal of at least 20 scored
   decisions with at least 90% accuracy. Exercises cover hard hands, soft hands,
   pairs, frequently missed hands, and mixed practice. Goals survive refresh and

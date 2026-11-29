@@ -69,8 +69,9 @@ test("two split hands, feedback, and actions fit at 1440×900", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await page.getByText("Customize practice", { exact: true }).click();
   await page.getByLabel("Practice focus").selectOption("pair");
-  await page.getByRole("button", { name: "Start practice" }).click();
+  await page.getByRole("button", { name: "Start custom practice" }).click();
   await page.getByRole("button", { name: "Split P", exact: true }).click();
   await expect(page.locator(".player-hand")).toHaveCount(2);
   await expectVisibleGameplay(page);
