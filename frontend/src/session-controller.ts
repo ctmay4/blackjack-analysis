@@ -3,7 +3,8 @@ import { TrainerSession } from "./engine/trainer";
 import { sessionConfig } from "./engine/session-config";
 import { seededRandom } from "./engine/cards";
 import type { TrainerCheckpoint } from "./engine/checkpoint";
-import type { Action } from "./engine/types";
+import type { Action, Rules } from "./engine/types";
+import { chartCoverage } from "./chart-coverage";
 import type {
   ChartSection,
   SessionToken,
@@ -320,6 +321,26 @@ export class SessionController {
           .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)),
         totals: historySummary(history.sessions),
       };
+    });
+  }
+  coverage(token: SessionToken, rules: Rules) {
+    return this.run(async () => {
+      const { history: raw, archives } = await this.store.readHistory();
+      const history = parseHistory(raw);
+      const active = history.active;
+      if (
+        active &&
+        (active.id !== token.session_id || active.revision !== token.revision)
+      )
+        throw new SessionError("stale", "Practice changed in another tab.");
+      return chartCoverage(
+        [
+          ...history.sessions,
+          ...archives.map(parseArchive),
+          ...(active ? [active] : []),
+        ],
+        rules,
+      );
     });
   }
   /** Consistent snapshot of all local practice data, including hidden cards. */

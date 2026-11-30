@@ -203,18 +203,27 @@ test("worker estimates, cancellation, and accessible narrow layout", async ({
   expect(
     await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   ).toBe(true);
-  await dialog.getByLabel("Independent blocks (50 rounds each)").fill("200");
+  await dialog.getByLabel("Rounds per strategy").fill("10000");
   await dialog.getByRole("button", { name: "Run simulation" }).click();
   await dialog.getByRole("button", { name: "Cancel simulation" }).click();
   await expect(
     dialog.getByRole("button", { name: "Run simulation" }),
   ).toBeEnabled();
-  await expect(dialog.getByRole("table")).toHaveCount(0);
+  await expect(dialog.getByRole("table")).toHaveText(first, {
+    useInnerText: true,
+  });
   await dialog.getByRole("button", { name: "Run simulation" }).click();
   await page
     .getByRole("button", { name: "Hand practice", exact: true })
     .click();
   await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Simulation", exact: true }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Run simulation" }),
+  ).toBeEnabled();
+  await expect(dialog.getByRole("table")).toHaveText(first, {
+    useInnerText: true,
+  });
 });
 
 test("advanced practice works before setup and validates custom ramps at large text", async ({

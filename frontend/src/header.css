@@ -21,6 +21,15 @@
 .header-toolbar nav {
   margin-left: auto;
 }
+.header-toolbar .icon-button.labeled-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  padding-inline: 10px;
+  font-size: 0.8rem;
+}
 .live-app .page-heading {
   padding: 16px 0;
 }
@@ -120,5 +129,187 @@
   }
   .header-toolbar nav {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 740px) {
+  .is-playing .page-heading .eyebrow,
+  .is-playing .sidebar .quiet-note {
+    display: none;
+  }
+  .is-playing .page-heading {
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .is-playing .action-footer > span:empty {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .is-playing .header-toolbar,
+  .is-playing .app-modes {
+    gap: 6px;
+  }
+  .is-playing .header-toolbar > .button,
+  .is-playing .app-modes .button {
+    padding-inline: 9px;
+    font-size: 0.83rem;
+    min-height: 44px;
+  }
+  .is-playing .mastery-long {
+    display: none;
+  }
+  .is-playing .page-heading {
+    padding-block: 6px;
+  }
+  .is-playing .heading-tools {
+    margin-top: 4px;
+  }
+  .is-playing .mobile-stats {
+    padding-block: 8px;
+    margin-bottom: 8px;
+  }
+  .is-playing .mobile-stats > div {
+    display: flex;
+    gap: 6px;
+  }
+  .is-playing .mobile-stats strong {
+    margin: 0;
+  }
+  .is-playing .heading-tools .chart-trigger {
+    gap: 5px;
+    padding-inline: 8px;
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+  }
+  .is-playing .heading-tools .chart-trigger span {
+    font-size: 16px;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) {
+    display: grid;
+    grid-template-areas: "dealer player" "divider divider" "caption caption";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 12px 8px;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .dealer-zone {
+    grid-area: dealer;
+    border-inline-end: 1px solid #a8d9c433;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .player-zone {
+    grid-area: player;
+    min-width: 0;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .player-hand {
+    padding: 0;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .card {
+    width: clamp(54px, 16vw, 69px);
+    height: clamp(76px, 22.5vw, 97px);
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .cards {
+    min-height: 0;
+    gap: 6px;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .table-divider {
+    grid-area: divider;
+    margin: 2px auto;
+  }
+  .is-playing .play-surface:not(:has(.is-split)) .round-caption {
+    grid-area: caption;
+    margin: 0;
+  }
+}
+@media (pointer: coarse) {
+  .header-toolbar .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .is-playing .action-button {
+    min-height: 48px;
+  }
+  .is-playing .action-footer > span {
+    display: none;
+  }
+  .is-playing .action-button kbd {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+    border: 0;
+  }
+}
+@media (min-width: 740px) and (max-width: 1180px),
+  (pointer: coarse) and (min-width: 740px) and (max-width: 1366px) {
+  .is-playing.app-shell {
+    max-width: none;
+    padding-inline: clamp(18px, 3vw, 38px);
+  }
+  .is-playing .app-header {
+    height: auto;
+  }
+  .is-playing .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .is-playing .mobile-stats {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .is-playing .mobile-stats strong {
+    color: var(--text);
+    margin-inline-start: 6px;
+  }
+  .is-playing .play-surface {
+    display: grid;
+    grid-template-areas: "dealer player" "divider divider" "caption caption";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: start;
+    align-content: center;
+    min-height: 0;
+    column-gap: 16px;
+    row-gap: 12px;
+    padding: 18px 18px 12px;
+  }
+  .is-playing .dealer-zone {
+    grid-area: dealer;
+    min-width: 0;
+    padding-inline-end: 12px;
+    border-inline-end: 1px solid #a8d9c433;
+  }
+  .is-playing .player-zone {
+    grid-area: player;
+    min-width: 0;
+  }
+  .is-playing .player-hand {
+    min-width: 0;
+  }
+  .is-playing .table-divider {
+    grid-area: divider;
+    margin: 0 auto;
+  }
+  .is-playing .round-caption {
+    grid-area: caption;
+    margin: 0;
+  }
+  .is-playing .sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    max-height: none;
+    overflow: visible;
+  }
+  .is-playing .sidebar .session-panel {
+    grid-column: auto;
+    min-width: 0;
+    display: block;
+  }
+  .is-playing .sidebar .quiet-note {
+    display: none;
   }
 }

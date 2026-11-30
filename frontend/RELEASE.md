@@ -14,11 +14,15 @@ using or releasing this version.
 
 ## Simulation-mode follow-up (after 1.0)
 
+Later tablet and chart refinements changed Simulation to retain its settings and
+last completed run until reload. Leaving the workspace still cancels an
+in-progress worker.
+
 Hand practice remains the default. A main-content mode switch opens a full-width
 Simulation workspace instead of a narrow overlay. Switching preserves saved
 practice, disables gameplay shortcuts in Simulation, and pauses timed challenges
-with manual resume. Leaving Simulation terminates its worker and resets its
-local settings/results. Advanced practice's Expected value button opens this mode.
+with manual resume. The original version reset local settings/results on exit.
+Advanced practice's Expected value button opens this mode.
 
 Simulation now supports 2/4/6/8 decks, S17/H17, late surrender, DAS, split/ace
 rules, and 50–90% penetration, retaining 3:2 blackjack and multi-deck strategy

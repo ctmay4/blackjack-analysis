@@ -12,7 +12,7 @@ import type { TimedRun } from "./timed-practice";
 export function useTimedPractice(
   sessionId: string | undefined,
   blocked: boolean,
-  onSetup: () => void,
+  onSetup: (opener: HTMLButtonElement) => void,
 ) {
   const [run, setRun] = useState<TimedRun | null>(null);
   const current = useRef(run);
@@ -72,7 +72,7 @@ export function useTimedPractice(
         <button
           className="button secondary"
           disabled={blocked}
-          onClick={onSetup}
+          onClick={(event) => onSetup(event.currentTarget)}
         >
           Start timed practice
         </button>
@@ -140,7 +140,7 @@ export function useTimedPractice(
               <button
                 className="button secondary"
                 aria-label="New timed challenge"
-                onClick={onSetup}
+                onClick={(event) => onSetup(event.currentTarget)}
               >
                 New challenge
               </button>

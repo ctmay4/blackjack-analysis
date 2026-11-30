@@ -35,6 +35,41 @@ it("saves, restores after reload, and only exposes masked presentation snapshots
   expect(await controller.load()).toEqual(next);
 });
 
+it("counts scored opening decisions from active and archived sessions only under matching rules", async () => {
+  const { controller } = setup();
+  const initial = await controller.start({ feedback_mode: "correction" });
+  const missed = await controller.choose(initial, "hit");
+  expect(await controller.coverage(missed, missed.config.rules)).toEqual({
+    "soft:8:2": { decisions: 1, correct: 0, needsReview: true },
+  });
+  const retried = await controller.choose(missed, "stand");
+  await expect(
+    controller.coverage(missed, missed.config.rules),
+  ).rejects.toMatchObject({
+    code: "stale",
+  });
+  const delayed = await controller.reset(retried, { feedback_mode: "delayed" });
+  const pending = await controller.choose(delayed, "hit");
+  expect(await controller.coverage(pending, pending.config.rules)).toEqual({
+    "soft:8:2": { decisions: 2, correct: 1, needsReview: true },
+  });
+  const settled = await controller.choose(pending, "stand");
+  expect(await controller.coverage(settled, settled.config.rules)).toEqual({
+    "soft:8:2": { decisions: 3, correct: 1, needsReview: true },
+  });
+  const fresh = await controller.reset(settled, {});
+  const correct = await controller.choose(fresh, "stand");
+  expect(await controller.coverage(correct, correct.config.rules)).toEqual({
+    "soft:8:2": { decisions: 4, correct: 2, needsReview: false },
+  });
+  const different = await controller.reset(correct, {
+    rules: { dealer_hits_soft_17: true },
+  });
+  expect(await controller.coverage(different, different.config.rules)).toEqual(
+    {},
+  );
+});
+
 it("serializes concurrent tabs atomically and rejects duplicate choices", async () => {
   const { controller, other } = setup();
   const initial = await controller.start({});

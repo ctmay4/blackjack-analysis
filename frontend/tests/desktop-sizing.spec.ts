@@ -30,7 +30,7 @@ for (const width of [1024, 1440, 1920, 2560]) {
     expect(sizes.metric).toBeGreaterThanOrEqual(14);
     expect(sizes.overflow).toBe(false);
     await page.getByRole("button", { name: "Open strategy chart" }).click();
-    await expect(page.getByRole("table")).toHaveCount(3);
+    await expect(page.getByRole("table")).toHaveCount(1);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,

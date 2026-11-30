@@ -83,6 +83,7 @@ export interface SessionToken {
 export interface PracticeCoaching {
   reason: string | null;
   missedOpening: PracticeTarget | null;
+  openingMatchup?: PracticeTarget;
 }
 export interface Snapshot extends SessionSnapshot, SessionToken {
   coaching?: PracticeCoaching;

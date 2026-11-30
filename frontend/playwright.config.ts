@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const releaseTests =
-  /(?:release-hardening|trainer|backup|history|mastery|advanced|timed-practice|simulation-mode|header-layout)\.spec\.ts/;
+  /(?:release-hardening|trainer|backup|history|mastery|advanced|timed-practice|simulation-mode|header-layout|ipad-layout)\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./tests",

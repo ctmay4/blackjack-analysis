@@ -72,6 +72,12 @@ See [`frontend/README.md`](frontend/README.md) for architecture and testing.
   refresh and backup restore. Select another cell to change targets, or change
   Practice focus in settings to leave the drill. Use Tab to reach a chart cell,
   arrow keys to move, Home/End within a row, and Enter to select.
+- The chart has **Hard**, **Soft**, and **Pairs** tabs and keeps hand and dealer
+  labels in view as you scroll. **Show this matchup** jumps directly from an opening
+  mistake to the corresponding cell without changing the session. Turn on
+  **Practice coverage** to see counts and review status from retained, scored
+  opening decisions in your active and saved sessions with exactly the same
+  table rules. A correct forced retry does not clear a miss.
 - **Frequently missed** targets opening-hand mistakes from saved sessions and
   current practice. Targets are selected when starting or replacing a session;
   without usable mistakes, practice falls back to all hands.
@@ -110,15 +116,18 @@ and pauses any timed challenge (resume manually). Simulation replaces the table
 with a full-width workspace, rather than opening a popup.
 
 Compare flat/ramped basic strategy with flat always-stand play across
-1,000–10,000 automated rounds per strategy. Configure 2/4/6/8 decks, S17/H17,
+1,000–10,000 automated rounds per strategy. Open **Advanced settings** for the
+seed and table rules: 2/4/6/8 decks, S17/H17,
 late surrender, DAS, split limits, split-ace rules, and 50–90% penetration.
 All strategies use the same selected rules. Strategy tables remain multi-deck,
 not deck-specific optimal tables. A 52-card reserve may cause earlier shuffles.
 
 Simulations run in a cancellable Web Worker and report net base units per
-initial round with approximate 95% intervals. Full assumptions appear in the
+initial round with approximate 95% intervals in a plot and exact-value table.
+Full assumptions appear in the
 workspace; results are not exact EV, risk-of-ruin estimates, or guaranteed profit.
-Leaving Simulation mode cancels any run and resets its settings/results; it
+Leaving Simulation mode cancels an in-progress run. Settings and the last
+completed run stay available when switching modes, but reset on reload. Simulation
 never changes saved practice or history.
 
 ## Session saving and privacy

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   betUnits,
   defaultRamp,
@@ -10,7 +10,8 @@ import {
   simulationModes,
   validateSimulation,
 } from "./advanced-practice";
-import type { SimulationMessage } from "./advanced-practice";
+import type { SimulationMessage, SimulationRequest } from "./advanced-practice";
+import { SimulationIntervals } from "./SimulationIntervals";
 import CountingPractice from "./CountingPractice";
 import "./advanced.css";
 
@@ -22,9 +23,11 @@ const deviationQuestion = () => {
 
 export default function AdvancedPractice({
   simulationOnly = false,
+  active = true,
   onSimulation,
 }: {
   simulationOnly?: boolean;
+  active?: boolean;
   onSimulation?: () => void;
 }) {
   const [tab, setTab] = useState(simulationOnly ? "ev" : "bet");
@@ -41,12 +44,25 @@ export default function AdvancedPractice({
     total: 0,
   });
   const [seed, setSeed] = useState(42);
-  const [blocks, setBlocks] = useState(20);
+  const [rounds, setRounds] = useState("1000");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [prediction, setPrediction] = useState("uncertain");
   const [message, setMessage] = useState<SimulationMessage | null>(null);
+  const [lastRun, setLastRun] = useState<{
+    result: Extract<SimulationMessage, { type: "result" }>;
+    request: SimulationRequest & { rules: typeof defaultSimulationRules };
+    prediction: string;
+  } | null>(null);
   const [running, setRunning] = useState(false);
   const worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
+  useLayoutEffect(() => {
+    if (active) return;
+    worker.current?.terminate();
+    worker.current = null;
+    setRunning(false);
+    setMessage(null);
+  }, [active]);
   const stop = () => {
     worker.current?.terminate();
     worker.current = null;
@@ -54,6 +70,7 @@ export default function AdvancedPractice({
   };
   const run = () => {
     try {
+      const blocks = Number(rounds) / 50;
       const request = { seed, blocks, ramp, rules };
       validateSimulation(request);
       stop();
@@ -67,9 +84,12 @@ export default function AdvancedPractice({
       current.onmessage = (event: MessageEvent<SimulationMessage>) => {
         if (worker.current !== current) return;
         setMessage(event.data);
+        if (event.data.type === "result")
+          setLastRun({ result: event.data, request, prediction });
         if (event.data.type !== "progress") stop();
       };
       current.onerror = () => {
+        if (worker.current !== current) return;
         setMessage({
           type: "error",
           message: "Simulation worker failed. Try again.",
@@ -84,6 +104,7 @@ export default function AdvancedPractice({
       });
     }
   };
+  if (!active) return null;
   return (
     <div
       className={`advanced-practice${simulationOnly ? " simulation-layout" : ""}`}
@@ -91,7 +112,7 @@ export default function AdvancedPractice({
       <p className="advanced-intro">
         Your active hand, basic-strategy scores, and history stay unchanged.
         {simulationOnly
-          ? " Simulation settings and results reset when you leave this mode."
+          ? " Your settings and last completed run stay here until you reload. Switching modes cancels any run in progress."
           : " Exercise scores and settings reset when this overlay closes."}{" "}
         Virtual units only; not betting advice.
       </p>
@@ -315,128 +336,142 @@ export default function AdvancedPractice({
                 </select>
               </label>
               <label className="field">
-                Random seed
+                Rounds per strategy
                 <input
                   type="number"
-                  min="0"
-                  max="4294967295"
-                  step="1"
+                  min="1000"
+                  max="10000"
+                  step="50"
                   required
-                  value={seed}
+                  value={rounds}
                   onChange={(e) => {
-                    setSeed(Number(e.target.value));
+                    setRounds(e.target.value);
                     setMessage(null);
                   }}
                 />
               </label>
-              <label className="field">
-                Blocks (50 rounds)
-                <input
-                  aria-label="Independent blocks (50 rounds each)"
-                  type="number"
-                  min="20"
-                  max="200"
-                  step="1"
-                  required
-                  value={blocks}
-                  onChange={(e) => {
-                    setBlocks(Number(e.target.value));
-                    setMessage(null);
-                  }}
-                />
-              </label>
-              <label className="field">
-                Decks
-                <select
-                  value={rules.decks}
-                  onChange={(e) => {
-                    setRules({ ...rules, decks: Number(e.target.value) });
-                    setMessage(null);
-                  }}
-                >
-                  {[2, 4, 6, 8].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Dealer soft 17
-                <select
-                  value={String(rules.dealer_hits_soft_17)}
-                  onChange={(e) => {
-                    setRules({
-                      ...rules,
-                      dealer_hits_soft_17: e.target.value === "true",
-                    });
-                    setMessage(null);
-                  }}
-                >
-                  <option value="false">Stand (S17)</option>
-                  <option value="true">Hit (H17)</option>
-                </select>
-              </label>
-              <label className="field">
-                Penetration (%)
-                <input
-                  type="number"
-                  min="50"
-                  max="90"
-                  step="1"
-                  required
-                  value={Math.round((1 - rules.penetration) * 100)}
-                  onChange={(e) => {
-                    setRules({
-                      ...rules,
-                      penetration: (100 - Number(e.target.value)) / 100,
-                    });
-                    setMessage(null);
-                  }}
-                />
-              </label>
-              <label className="field">
-                Maximum splits
-                <select
-                  value={rules.max_splits}
-                  onChange={(e) => {
-                    setRules({ ...rules, max_splits: Number(e.target.value) });
-                    setMessage(null);
-                  }}
-                >
-                  {[0, 1, 2, 3].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div
-                className="simulation-rule-options"
-                role="group"
-                aria-label="Optional table rules"
+              <details
+                className="simulation-advanced"
+                open={advancedOpen}
+                onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+                onInvalid={(event) => {
+                  event.currentTarget.open = true;
+                }}
               >
-                {(
-                  [
-                    ["allow_surrender", "Late surrender"],
-                    ["double_after_split", "Double after split"],
-                    ["resplit_aces", "Re-split aces"],
-                    ["one_card_on_split_aces", "One card on split aces"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label className="simulation-check" key={key}>
+                <summary>Advanced settings</summary>
+                <div className="simulation-advanced-fields">
+                  <label className="field">
+                    Random seed
                     <input
-                      type="checkbox"
-                      checked={rules[key]}
+                      type="number"
+                      min="0"
+                      max="4294967295"
+                      step="1"
+                      required
+                      value={seed}
                       onChange={(e) => {
-                        setRules({ ...rules, [key]: e.target.checked });
+                        setSeed(Number(e.target.value));
                         setMessage(null);
                       }}
                     />
-                    {label}
                   </label>
-                ))}
-              </div>
+                  <label className="field">
+                    Decks
+                    <select
+                      value={rules.decks}
+                      onChange={(e) => {
+                        setRules({ ...rules, decks: Number(e.target.value) });
+                        setMessage(null);
+                      }}
+                    >
+                      {[2, 4, 6, 8].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    Dealer soft 17
+                    <select
+                      value={String(rules.dealer_hits_soft_17)}
+                      onChange={(e) => {
+                        setRules({
+                          ...rules,
+                          dealer_hits_soft_17: e.target.value === "true",
+                        });
+                        setMessage(null);
+                      }}
+                    >
+                      <option value="false">Stand (S17)</option>
+                      <option value="true">Hit (H17)</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    Penetration (%)
+                    <input
+                      type="number"
+                      min="50"
+                      max="90"
+                      step="1"
+                      required
+                      value={Math.round((1 - rules.penetration) * 100)}
+                      onChange={(e) => {
+                        setRules({
+                          ...rules,
+                          penetration: (100 - Number(e.target.value)) / 100,
+                        });
+                        setMessage(null);
+                      }}
+                    />
+                  </label>
+                  <label className="field">
+                    Maximum splits
+                    <select
+                      value={rules.max_splits}
+                      onChange={(e) => {
+                        setRules({
+                          ...rules,
+                          max_splits: Number(e.target.value),
+                        });
+                        setMessage(null);
+                      }}
+                    >
+                      {[0, 1, 2, 3].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div
+                    className="simulation-rule-options"
+                    role="group"
+                    aria-label="Optional table rules"
+                  >
+                    {(
+                      [
+                        ["allow_surrender", "Late surrender"],
+                        ["double_after_split", "Double after split"],
+                        ["resplit_aces", "Re-split aces"],
+                        ["one_card_on_split_aces", "One card on split aces"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <label className="simulation-check" key={key}>
+                        <input
+                          type="checkbox"
+                          checked={rules[key]}
+                          onChange={(e) => {
+                            setRules({ ...rules, [key]: e.target.checked });
+                            setMessage(null);
+                          }}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </details>
               <button className="button primary simulation-submit">
                 Run simulation
               </button>
@@ -455,15 +490,43 @@ export default function AdvancedPractice({
           )}
           <p role="status">
             {message?.type === "progress"
-              ? `Simulating block ${message.completed} / ${message.total}…`
+              ? `Simulating ${message.completed * 50} of ${message.total * 50} rounds per strategy…`
               : message?.type === "error"
                 ? message.message
                 : message?.type === "result"
                   ? `Simulation complete: ${message.rounds} rounds per strategy.`
                   : ""}
           </p>
-          {message?.type === "result" && (
+          {lastRun && (
             <>
+              <h3>Last completed run</h3>
+              <SimulationIntervals estimates={lastRun.result.estimates} />
+              <details className="simulation-run-settings">
+                <summary>Settings used for this run</summary>
+                <p>
+                  {lastRun.result.rounds.toLocaleString()} rounds per strategy ·
+                  Seed {lastRun.request.seed}
+                  {" · "}
+                  {lastRun.request.rules.decks} decks ·{" "}
+                  {lastRun.request.rules.dealer_hits_soft_17 ? "H17" : "S17"}
+                  {" · "}
+                  {Math.round((1 - lastRun.request.rules.penetration) * 100)}%
+                  penetration
+                  {" · "}
+                  {lastRun.request.rules.max_splits} maximum splits
+                  {" · "}Ramp: {lastRun.request.ramp.join(" / ")}
+                </p>
+                <p>
+                  Late surrender:{" "}
+                  {lastRun.request.rules.allow_surrender ? "yes" : "no"} ·
+                  Double after split:{" "}
+                  {lastRun.request.rules.double_after_split ? "yes" : "no"} ·
+                  Re-split aces:{" "}
+                  {lastRun.request.rules.resplit_aces ? "yes" : "no"} · One card
+                  on split aces:{" "}
+                  {lastRun.request.rules.one_card_on_split_aces ? "yes" : "no"}
+                </p>
+              </details>
               <div
                 className="advanced-results"
                 role="region"
@@ -488,9 +551,9 @@ export default function AdvancedPractice({
                       <tr key={mode}>
                         <th scope="row">{simulationNames[mode]}</th>
                         {[
-                          message.estimates[mode].mean,
-                          message.estimates[mode].low,
-                          message.estimates[mode].high,
+                          lastRun.result.estimates[mode].mean,
+                          lastRun.result.estimates[mode].low,
+                          lastRun.result.estimates[mode].high,
                         ].map((n, i) => (
                           <td key={i}>{n.toFixed(4)}</td>
                         ))}
@@ -501,17 +564,17 @@ export default function AdvancedPractice({
               </div>
               <p>
                 Your prediction:{" "}
-                {prediction === "basic"
+                {lastRun.prediction === "basic"
                   ? "Basic strategy"
-                  : prediction === "stand"
+                  : lastRun.prediction === "stand"
                     ? "Always stand"
                     : "Uncertain"}
                 .{" "}
-                {message.estimates["basic-flat"].low >
-                message.estimates["stand-flat"].high
+                {lastRun.result.estimates["basic-flat"].low >
+                lastRun.result.estimates["stand-flat"].high
                   ? "The non-overlapping intervals support basic strategy in this run."
-                  : message.estimates["stand-flat"].low >
-                      message.estimates["basic-flat"].high
+                  : lastRun.result.estimates["stand-flat"].low >
+                      lastRun.result.estimates["basic-flat"].high
                     ? "This run favors always standing; do not treat a noisy sample as proof of a better strategy."
                     : "Intervals overlap; this run does not clearly separate the flat-bet strategies."}
               </p>

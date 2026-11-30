@@ -176,7 +176,9 @@ test("five-card hands keep full-size cards and readable rank corners", async ({
   });
 });
 
-test("tall desktop and mobile retain stacked hands", async ({ page }) => {
+test("tall desktop retains stacked hands and phones fit the opening hand and actions", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 1400 });
   await page.goto("/");
   await page.getByRole("button", { name: "Start practice" }).click();
@@ -187,7 +189,13 @@ test("tall desktop and mobile retain stacked hands", async ({ page }) => {
     await page.setViewportSize(size);
     const dealer = await page.locator(".dealer-zone").boundingBox();
     const player = await page.locator(".player-zone").boundingBox();
-    expect(player!.y).toBeGreaterThan(dealer!.y + dealer!.height);
+    if (size.width > 540) {
+      expect(player!.y).toBeGreaterThan(dealer!.y + dealer!.height);
+    } else {
+      expect(player!.x).toBeGreaterThan(dealer!.x);
+      const actions = (await page.locator(".actions").boundingBox())!;
+      expect(actions.y + actions.height).toBeLessThan(size.height);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,

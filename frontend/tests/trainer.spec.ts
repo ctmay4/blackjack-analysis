@@ -34,6 +34,33 @@ test("a missed opening explains the recommendation and offers a confirmed drill 
   await expect(feedback).toContainText("ace is already counting as 11");
   const drill = page.getByRole("button", { name: "Practice this matchup" });
   await expect(drill).toBeHidden();
+  const show = page.getByRole("button", { name: "Show this matchup" });
+  await show.click();
+  await expect(page.getByRole("tab", { name: "Soft" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const cell = page.getByRole("button", {
+    name: "Practice Soft 19 (A, 8) vs 2: stand",
+    exact: true,
+  });
+  await expect(cell).toBeFocused();
+  await page.getByRole("checkbox", { name: "Practice coverage" }).check();
+  await expect(cell).toHaveAttribute(
+    "aria-description",
+    "Needs review. 0 correct out of 1 decisions.",
+  );
+  await expect(
+    page.getByRole("button", {
+      name: "Practice Soft 19 (A, 8) vs 3: stand",
+      exact: true,
+    }),
+  ).toHaveAttribute(
+    "aria-description",
+    "Unseen. 0 correct out of 0 decisions.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(show).toBeFocused();
   await page.getByRole("button", { name: "Stand S", exact: true }).click();
   await expect(page.getByRole("button", { name: "Next hand" })).toBeVisible();
   await expect(drill).toBeVisible();
@@ -286,17 +313,20 @@ test("soft and pair chart targets remain selectable on mobile", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page);
-  for (const [name, target] of [
+  for (const [section, name, target] of [
     [
+      "Soft",
       "Practice Soft 18 (A, 7) vs 2: stand",
       { kind: "soft", player: 7, dealer: 2 },
     ],
     [
+      "Pairs",
       "Practice Pair (A, A) vs A: split",
       { kind: "pair", player: 11, dealer: 11 },
     ],
   ] as const) {
     await page.getByRole("button", { name: "Open strategy chart" }).click();
+    await page.getByRole("tab", { name: section }).click();
     await page.getByRole("button", { name, exact: true }).click();
     await page.getByRole("button", { name: "Confirm chart drill" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -338,8 +368,10 @@ test("chart, progress, keyboard shortcuts, and focus restoration", async ({
 }) => {
   await start(page);
   await page.getByRole("button", { name: "Open strategy chart" }).click();
+  await page.getByRole("tab", { name: "Hard" }).press("End");
+  await expect(page.getByRole("tab", { name: "Pairs" })).toBeFocused();
   await expect(page.getByRole("dialog")).toContainText("Pairs — player hand");
-  await expect(page.getByRole("table")).toHaveCount(3);
+  await expect(page.getByRole("table")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Open strategy chart" }),
@@ -399,7 +431,7 @@ test("mobile pair practice and splits fit without horizontal page overflow", asy
     ),
   ).toBe(true);
   await page.getByRole("button", { name: "Open strategy chart" }).click();
-  await expect(page.getByRole("table")).toHaveCount(3);
+  await expect(page.getByRole("table")).toHaveCount(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -451,7 +483,7 @@ test("a stale chart reloads the latest session rules instead of showing mismatch
   await expect(page.getByRole("alert")).toContainText("changed in another tab");
   await expect(page.getByRole("table")).toHaveCount(0);
   await page.getByRole("button", { name: "Reload latest session" }).click();
-  await expect(page.getByRole("table")).toHaveCount(3);
+  await expect(page.getByRole("table")).toHaveCount(1);
   await expect(page.locator(".rules-summary")).toContainText("Hit soft 17");
   await other.close();
 });
@@ -490,7 +522,7 @@ test("gameplay and charts work offline without API requests", async ({
   await page.getByRole("button", { name: "Stand S", exact: true }).click();
   await expect(page.getByRole("button", { name: "Next hand" })).toBeVisible();
   await page.getByRole("button", { name: "Open strategy chart" }).click();
-  await expect(page.getByRole("table")).toHaveCount(3);
+  await expect(page.getByRole("table")).toHaveCount(1);
   expect(apiRequests).toEqual([]);
 });
 

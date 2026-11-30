@@ -5,6 +5,32 @@ export interface PracticeTarget {
   dealer: number;
 }
 
+export const targetKey = ({ kind, player, dealer }: PracticeTarget) =>
+  `${kind}:${player}:${dealer}`;
+
+export function openingTarget(first: number, second: number, dealer: number) {
+  const target = {
+    kind:
+      first === second
+        ? "pair"
+        : first === 11 || second === 11
+          ? "soft"
+          : "hard",
+    player:
+      first === second
+        ? first
+        : first === 11 || second === 11
+          ? Math.min(first, second)
+          : first + second,
+    dealer,
+  };
+  try {
+    return parsePracticeTarget(target);
+  } catch {
+    return null;
+  }
+}
+
 export function parsePracticeTarget(input: unknown): PracticeTarget {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new Error("A chart drill requires a target.");

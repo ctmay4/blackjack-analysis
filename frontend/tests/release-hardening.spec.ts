@@ -50,8 +50,9 @@ test("WCAG checks cover setup, gameplay, and every overlay", async ({
     await page.getByRole("button", { name, exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     if (name === "Open strategy chart") {
-      await expect(page.getByRole("table")).toHaveCount(3);
+      await expect(page.getByRole("table")).toHaveCount(1);
       for (const section of ["Hard", "Soft", "Pairs"]) {
+        await page.getByRole("tab", { name: section }).click();
         const region = page.getByRole("region", {
           name: `${section} strategy chart`,
           exact: true,
@@ -233,7 +234,7 @@ test("forced colors retain keyboard focus and usable practice controls", async (
   await expect(page.getByRole("button", { name: "Next hand" })).toBeVisible();
   await page.keyboard.press("t");
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(3);
+  await expect(page.getByRole("table")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

@@ -46,7 +46,7 @@ for (const width of [320, 390, 1280, 1440]) {
     await page.keyboard.press("Escape");
     await expect(summary).toBeFocused();
     await chart.click();
-    await expect(page.getByRole("table")).toHaveCount(3);
+    await expect(page.getByRole("table")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(chart).toBeFocused();
     await page.screenshot({

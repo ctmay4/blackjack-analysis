@@ -20,6 +20,8 @@ test("simulation replaces practice, supports custom rules, and preserves the act
   await page.keyboard.press("h");
   await page.keyboard.press("Enter");
   await expect(readSaved(page)).resolves.toEqual(saved);
+  await expect(workspace.getByLabel("Random seed")).toBeHidden();
+  await workspace.getByText("Advanced settings", { exact: true }).click();
   await workspace
     .getByRole("combobox", { name: "Decks", exact: true })
     .selectOption("2");
@@ -33,6 +35,8 @@ test("simulation replaces practice, supports custom rules, and preserves the act
     { timeout: 60000 },
   );
   await expect(workspace.getByRole("table").getByRole("row")).toHaveCount(4);
+  await expect(workspace.locator(".simulation-interval")).toHaveCount(3);
+  const completed = await workspace.getByRole("table").innerText();
   const ramp = await workspace.locator(".simulation-ramp").boundingBox();
   const exercise = await workspace
     .getByRole("region", { name: "Expected value exercise" })
@@ -74,7 +78,7 @@ test("simulation replaces practice, supports custom rules, and preserves the act
       .getByRole("combobox", { name: "Your prediction" })
       .boundingBox())!;
     const blocks = (await workspace
-      .getByLabel("Independent blocks (50 rounds each)")
+      .getByLabel("Rounds per strategy")
       .boundingBox())!;
     expect(
       Math.abs(prediction.y + prediction.height - blocks.y - blocks.height),
@@ -94,6 +98,13 @@ test("simulation replaces practice, supports custom rules, and preserves the act
     .click();
   await expect(workspace).toHaveCount(0);
   await expect(readSaved(page)).resolves.toEqual(saved);
+  await page.getByRole("button", { name: "Simulation", exact: true }).click();
+  await expect(workspace.getByRole("table")).toHaveText(completed, {
+    useInnerText: true,
+  });
+  await expect(
+    workspace.getByRole("combobox", { name: "Decks", exact: true }),
+  ).toHaveValue("2");
   await page.reload();
   await expect(
     page.getByRole("button", { name: "Hand practice", exact: true }),

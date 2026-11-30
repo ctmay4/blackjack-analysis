@@ -17,8 +17,9 @@ import Mastery from "./Mastery";
 import { useTimedPractice } from "./TimedPractice";
 import AdvancedPractice from "./AdvancedPractice";
 import { matchingRulePreset, rulePresets } from "./rule-presets";
-import { chartTarget, targetLabel } from "./engine/practice-target";
+import { chartTarget, targetKey, targetLabel } from "./engine/practice-target";
 import type { PracticeTarget } from "./engine/practice-target";
+import type { ChartCoverage } from "./chart-coverage";
 import type { Action, CardData } from "./engine/types";
 import type {
   ChartSection,
@@ -55,6 +56,8 @@ const controls: { action: Action; label: string; key: string }[] = [
   { action: "split", label: "Split", key: "P" },
   { action: "surrender", label: "Surrender", key: "R" },
 ];
+const chartNames = ["Hard", "Soft", "Pairs"];
+const chartName = { hard: "Hard", soft: "Soft", pair: "Pairs" } as const;
 type Overlay =
   | "settings"
   | "chart"
@@ -137,27 +140,33 @@ function Card({ data }: { data: CardData | null }) {
 function Modal({
   title,
   eyebrow,
+  className,
+  opener,
   onClose,
   children,
 }: {
   title: string;
   eyebrow: string;
+  className?: string;
+  opener: HTMLElement | null;
   onClose: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const previouslyFocused =
+      opener ?? (document.activeElement as HTMLElement | null);
     dialog.showModal();
     return () => {
       dialog.close();
       previouslyFocused?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [opener]);
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-labelledby="dialog-title"
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
@@ -611,13 +620,22 @@ export default function App() {
   const [error, setError] = useState("");
   const [recoverable, setRecoverable] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const overlayOpener = useRef<HTMLElement | null>(null);
   const [mode, setMode] = useState<"practice" | "simulation">("practice");
   const timed = useTimedPractice(
     state?.session_id,
     mode === "simulation" || !!overlay || loading || !!error,
-    () => setOverlay("timed"),
+    (opener) => {
+      overlayOpener.current = opener;
+      setOverlay("timed");
+    },
   );
   const [chart, setChart] = useState<ChartSection[] | null>(null);
+  const [chartSection, setChartSection] = useState("Hard");
+  const [chartMatchup, setChartMatchup] = useState<PracticeTarget | null>(null);
+  const [showCoverage, setShowCoverage] = useState(false);
+  const [coverage, setCoverage] = useState<ChartCoverage | null>(null);
+  const [coverageError, setCoverageError] = useState(false);
   const [chartError, setChartError] = useState("");
   const [drillTarget, setDrillTarget] = useState<PracticeTarget | null>(null);
   const [feedbackDrillSource, setFeedbackDrillSource] =
@@ -635,6 +653,13 @@ export default function App() {
       chartReturnFocus.current = null;
     }
   }, [drillTarget, chart]);
+  useLayoutEffect(() => {
+    if (chartMatchup && chart) {
+      document
+        .querySelector<HTMLButtonElement>(".chart-cell[data-matchup]")
+        ?.focus();
+    }
+  }, [chart, chartMatchup]);
   const actionsRef = useRef<HTMLDivElement>(null);
   const pendingActionFocus = useRef(false);
   useLayoutEffect(() => {
@@ -774,6 +799,8 @@ export default function App() {
         return;
       if (key === "?" || (state && ["t", "v", "q"].includes(key))) {
         event.preventDefault();
+        overlayOpener.current = null;
+        if (key === "t") setChartMatchup(null);
         setOverlay(
           key === "?"
             ? "help"
@@ -824,6 +851,24 @@ export default function App() {
     };
   }, [overlay, state]);
 
+  useEffect(() => {
+    if (overlay !== "chart" || !state || !showCoverage) return;
+    let cancelled = false;
+    setCoverage(null);
+    setCoverageError(false);
+    sessionController.coverage(state, state.config.rules).then(
+      (data) => {
+        if (!cancelled) setCoverage(data);
+      },
+      () => {
+        if (!cancelled) setCoverageError(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [overlay, showCoverage, state]);
+
   const complete = state?.status === "complete";
   const stats = state?.stats;
   const net = state ? state.bankroll - state.config.bankroll : 0;
@@ -835,8 +880,16 @@ export default function App() {
           : sessionController.start(config),
       true,
     );
-  const open = (value: Overlay) => {
-    if (!busy) setOverlay(value);
+  const open = (
+    value: Overlay,
+    opener: HTMLElement,
+    matchup: PracticeTarget | null = null,
+  ) => {
+    if (!busy) {
+      overlayOpener.current = opener;
+      if (value === "chart") setChartMatchup(matchup);
+      setOverlay(value);
+    }
   };
   const feedbackTitle = !state
     ? ""
@@ -861,6 +914,7 @@ export default function App() {
         ? "complete"
         : "";
   const feedbackDrill = state?.coaching?.missedOpening;
+  const openingMatchup = state?.coaching?.openingMatchup;
   const selectedDrill =
     overlay === "drill"
       ? feedbackDrillSource?.session_id === state?.session_id &&
@@ -909,36 +963,36 @@ export default function App() {
               <button
                 className="button secondary"
                 disabled={busy || loading}
-                onClick={() => open("mastery")}
+                onClick={(event) => open("mastery", event.currentTarget)}
+                aria-label="Mastery exercises"
               >
-                Mastery exercises
+                <span>
+                  Mastery<span className="mastery-long"> exercises</span>
+                </span>
               </button>
             </>
           )}
           <nav aria-label="Tools">
             <button
-              className="icon-button"
-              onClick={() => open("advanced")}
+              className="icon-button labeled-tool"
+              onClick={(event) => open("advanced", event.currentTarget)}
               aria-label="Open advanced practice"
               title="Advanced practice"
             >
-              ∑
+              <span aria-hidden="true">∑</span> <span>Advanced</span>
             </button>
-            <span className="local-label">
-              <span className="status-dot" /> Browser-only
-            </span>
             <button
-              className="icon-button"
+              className="icon-button labeled-tool"
               disabled={busy || loading}
-              onClick={() => open("history")}
+              onClick={(event) => open("history", event.currentTarget)}
               aria-label="Open saved history"
               title="Saved history"
             >
-              ↶
+              <span aria-hidden="true">↶</span> <span>History</span>
             </button>
             <button
               className="icon-button"
-              onClick={() => open("help")}
+              onClick={(event) => open("help", event.currentTarget)}
               aria-label="Open help"
             >
               ?
@@ -946,7 +1000,7 @@ export default function App() {
             <button
               className="icon-button"
               disabled={!state || busy}
-              onClick={() => open("settings")}
+              onClick={(event) => open("settings", event.currentTarget)}
               aria-label="Open session settings"
             >
               ⚙
@@ -986,15 +1040,15 @@ export default function App() {
             )}
           </div>
         )}
-        {mode === "simulation" ? (
-          <section
-            className="simulation-page"
-            aria-label="Simulation workspace"
-          >
-            <h1>Simulation</h1>
-            <AdvancedPractice simulationOnly />
-          </section>
-        ) : loading ? (
+        <section
+          className="simulation-page"
+          aria-label="Simulation workspace"
+          hidden={mode !== "simulation"}
+        >
+          <h1>Simulation</h1>
+          <AdvancedPractice simulationOnly active={mode === "simulation"} />
+        </section>
+        {mode === "simulation" ? null : loading ? (
           <div className="loading-state" role="status">
             Getting the table ready…
           </div>
@@ -1038,18 +1092,17 @@ export default function App() {
               <div>
                 <div className="eyebrow">THE PRACTICE ROOM</div>
                 <h1>Make your next move better.</h1>
-                <p>No pressure. Just you, the cards, and a little progress.</p>
               </div>
               <div className="heading-tools">
                 <button
                   className="text-button summary-trigger"
-                  onClick={() => open("summary")}
+                  onClick={(event) => open("summary", event.currentTarget)}
                 >
                   View session summary ↗
                 </button>
                 <button
                   className="button secondary chart-trigger"
-                  onClick={() => open("chart")}
+                  onClick={(event) => open("chart", event.currentTarget)}
                   aria-label="Open strategy chart"
                 >
                   <span aria-hidden="true">▦</span> Strategy chart <kbd>T</kbd>
@@ -1066,10 +1119,6 @@ export default function App() {
               <div>
                 <span>Streak</span>
                 <strong>{stats!.current_streak}</strong>
-              </div>
-              <div>
-                <span>Bankroll</span>
-                <strong>{money(state.bankroll)}</strong>
               </div>
             </div>
             <div className="workspace">
@@ -1245,32 +1294,47 @@ export default function App() {
                         ))
                     )}
                   </div>
-                  {feedbackDrill && (
-                    <button
-                      className="text-button matchup-drill"
-                      disabled={busy}
-                      onClick={() => {
-                        setFeedbackDrillSource({
-                          session_id: state.session_id,
-                          revision: state.revision,
-                        });
-                        open("drill");
-                      }}
-                    >
-                      Practice this matchup <span aria-hidden="true">↗</span>
-                    </button>
+                  {openingMatchup && (
+                    <div className="matchup-tools">
+                      <button
+                        className="text-button"
+                        disabled={busy}
+                        onClick={(event) => {
+                          setChartSection(chartName[openingMatchup.kind]);
+                          open("chart", event.currentTarget, openingMatchup);
+                        }}
+                      >
+                        Show this matchup <span aria-hidden="true">↗</span>
+                      </button>
+                      {feedbackDrill && (
+                        <button
+                          className="text-button"
+                          disabled={busy}
+                          onClick={(event) => {
+                            setFeedbackDrillSource({
+                              session_id: state.session_id,
+                              revision: state.revision,
+                            });
+                            open("drill", event.currentTarget);
+                          }}
+                        >
+                          Practice this matchup{" "}
+                          <span aria-hidden="true">↗</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                   <div className="action-footer">
                     <span>
                       {busy
                         ? "Playing your choice…"
                         : complete
-                          ? "Ready when you are. There’s no timer."
+                          ? ""
                           : "Choose an action or use your keyboard"}
                     </span>
                     <button
                       className="text-button"
-                      onClick={() => open("help")}
+                      onClick={(event) => open("help", event.currentTarget)}
                     >
                       Keyboard shortcuts ↗
                     </button>
@@ -1321,7 +1385,10 @@ export default function App() {
                       <small>A little better each hand</small>
                     </div>
                   </div>
-                  <button className="panel-link" onClick={() => open("stats")}>
+                  <button
+                    className="panel-link"
+                    onClick={(event) => open("stats", event.currentTarget)}
+                  >
                     Explore your progress <span>↗</span>
                   </button>
                 </section>
@@ -1357,6 +1424,8 @@ export default function App() {
       </main>
       {overlay && (
         <Modal
+          opener={overlayOpener.current}
+          className={overlay === "chart" ? "chart-dialog" : undefined}
           title={
             {
               advanced: "Advanced practice",
@@ -1455,11 +1524,9 @@ export default function App() {
             <>
               {overlay === "chart" && (
                 <p className="dialog-intro">
-                  Two-card opening decisions for your selected rules. Subsequent
-                  hits and split restrictions can change the best move. Select a
-                  cell to practice its representative two-card hand and dealer
-                  upcard. Keyboard: Tab to a chart cell, then use arrow keys to
-                  move between cells and Enter to select.
+                  Two-card openings for your table rules. Select a cell to start
+                  a drill. Use the arrow keys to move within the chart and Enter
+                  to select.
                 </p>
               )}
               {selectedDrill && state ? (
@@ -1509,7 +1576,10 @@ export default function App() {
                   <button
                     className="button secondary"
                     disabled={loading || busy}
-                    onClick={() => void load()}
+                    onClick={() => {
+                      setChartMatchup(null);
+                      void load();
+                    }}
                   >
                     Reload latest session
                   </button>
@@ -1532,82 +1602,198 @@ export default function App() {
                       </span>
                     ))}
                   </div>
+                  <div className="chart-tools">
+                    <div role="tablist" aria-label="Hand type">
+                      {chartNames.map((name) => (
+                        <button
+                          key={name}
+                          id={`chart-tab-${name}`}
+                          className="button secondary"
+                          role="tab"
+                          aria-selected={chartSection === name}
+                          aria-controls={`chart-panel-${name}`}
+                          tabIndex={chartSection === name ? 0 : -1}
+                          onClick={() => setChartSection(name)}
+                          onKeyDown={(event) => {
+                            const index = chartNames.indexOf(name);
+                            const next = {
+                              ArrowLeft: (index + 2) % 3,
+                              ArrowRight: (index + 1) % 3,
+                              Home: 0,
+                              End: 2,
+                            }[event.key];
+                            if (next === undefined) return;
+                            event.preventDefault();
+                            setChartSection(chartNames[next]);
+                            document
+                              .getElementById(`chart-tab-${chartNames[next]}`)
+                              ?.focus();
+                          }}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="chart-coverage-toggle">
+                      <input
+                        type="checkbox"
+                        checked={showCoverage}
+                        onChange={(event) => {
+                          setCoverage(null);
+                          setCoverageError(false);
+                          setShowCoverage(event.target.checked);
+                        }}
+                      />
+                      Practice coverage
+                    </label>
+                  </div>
+                  {showCoverage && (
+                    <p className="chart-coverage-note" role="status">
+                      {coverageError
+                        ? "Practice coverage is unavailable. You can still use the strategy chart."
+                        : !coverage
+                          ? "Loading practice coverage…"
+                          : "○ Unseen · ✓ Practiced · ! Needs review. Counts use retained, scored opening decisions with these table rules. The last opening attempt determines the status; a required retry does not clear a miss."}
+                    </p>
+                  )}
+                  {chartMatchup &&
+                    chartSection === chartName[chartMatchup.kind] && (
+                      <p className="chart-matchup">
+                        From your feedback: {targetLabel(chartMatchup)}
+                      </p>
+                    )}
                   {chart.map((section) => (
                     <div
                       key={section.name}
-                      className="chart-scroll"
-                      role="region"
-                      aria-label={`${section.name} strategy chart`}
-                      tabIndex={0}
+                      role="tabpanel"
+                      id={`chart-panel-${section.name}`}
+                      aria-labelledby={`chart-tab-${section.name}`}
+                      hidden={section.name !== chartSection}
                     >
-                      <table className="strategy-chart">
-                        <caption>
-                          {section.name} — player hand versus dealer upcard
-                        </caption>
-                        <thead>
-                          <tr>
-                            <th scope="col">You</th>
-                            {[2, 3, 4, 5, 6, 7, 8, 9, 10, "A"].map((value) => (
-                              <th scope="col" key={value}>
-                                {value}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {section.rows.map((row, rowIndex) => (
-                            <tr key={row.label}>
-                              <th scope="row">{row.label}</th>
-                              {row.actions.map((action, index) => (
-                                <td
-                                  key={index}
-                                  className={`chart-${action}`}
-                                  title={action}
-                                >
-                                  <button
-                                    type="button"
-                                    className="chart-cell"
-                                    disabled={busy}
-                                    tabIndex={
-                                      (chartCursor[section.name] ?? 0) ===
-                                      rowIndex * 10 + index
-                                        ? 0
-                                        : -1
-                                    }
-                                    onFocus={() =>
-                                      setChartCursor((old) => ({
-                                        ...old,
-                                        [section.name]: rowIndex * 10 + index,
-                                      }))
-                                    }
-                                    onKeyDown={moveChartFocus}
-                                    aria-label={`Practice ${targetLabel(chartTarget(section.name, row.label, index + 2))}: ${action}`}
-                                    onClick={(event) => {
-                                      chartReturnFocus.current =
-                                        event.currentTarget.getAttribute(
-                                          "aria-label",
-                                        );
-                                      setDrillTarget(
-                                        chartTarget(
-                                          section.name,
-                                          row.label,
-                                          index + 2,
-                                        ),
-                                      );
-                                    }}
-                                  >
-                                    {action === "split"
-                                      ? "P"
-                                      : action === "surrender"
-                                        ? "R"
-                                        : action[0].toUpperCase()}
-                                  </button>
-                                </td>
+                      {section.name === chartSection && (
+                        <div
+                          className="chart-scroll"
+                          role="region"
+                          aria-label={`${section.name} strategy chart`}
+                          tabIndex={0}
+                        >
+                          <table className="strategy-chart">
+                            <caption>
+                              {section.name} — player hand versus dealer upcard
+                            </caption>
+                            <thead>
+                              <tr>
+                                <th scope="col">You</th>
+                                {[2, 3, 4, 5, 6, 7, 8, 9, 10, "A"].map(
+                                  (value) => (
+                                    <th scope="col" key={value}>
+                                      {value}
+                                    </th>
+                                  ),
+                                )}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {section.rows.map((row, rowIndex) => (
+                                <tr key={row.label}>
+                                  <th scope="row">{row.label}</th>
+                                  {row.actions.map((action, index) => {
+                                    const target = chartTarget(
+                                      section.name,
+                                      row.label,
+                                      index + 2,
+                                    );
+                                    const key = targetKey(target);
+                                    const highlighted =
+                                      chartMatchup &&
+                                      key === targetKey(chartMatchup);
+                                    const cell = showCoverage
+                                      ? coverage?.[key]
+                                      : null;
+                                    const status = !cell
+                                      ? "Unseen"
+                                      : cell.needsReview
+                                        ? "Needs review"
+                                        : "Practiced";
+                                    const annotate =
+                                      showCoverage && coverage !== null;
+                                    return (
+                                      <td
+                                        key={index}
+                                        className={`chart-${action}`}
+                                        title={
+                                          annotate
+                                            ? `${status}: ${cell?.correct ?? 0} correct out of ${cell?.decisions ?? 0} decisions`
+                                            : action
+                                        }
+                                      >
+                                        <button
+                                          type="button"
+                                          className="chart-cell"
+                                          data-matchup={
+                                            highlighted ? "" : undefined
+                                          }
+                                          aria-description={
+                                            annotate
+                                              ? `${status}. ${cell?.correct ?? 0} correct out of ${cell?.decisions ?? 0} decisions.`
+                                              : undefined
+                                          }
+                                          disabled={busy}
+                                          tabIndex={
+                                            (chartCursor[section.name] ?? 0) ===
+                                            rowIndex * 10 + index
+                                              ? 0
+                                              : -1
+                                          }
+                                          onFocus={() =>
+                                            setChartCursor((old) => ({
+                                              ...old,
+                                              [section.name]:
+                                                rowIndex * 10 + index,
+                                            }))
+                                          }
+                                          onKeyDown={moveChartFocus}
+                                          aria-label={`Practice ${targetLabel(target)}: ${action}`}
+                                          onClick={(event) => {
+                                            chartReturnFocus.current =
+                                              event.currentTarget.getAttribute(
+                                                "aria-label",
+                                              );
+                                            setDrillTarget(target);
+                                          }}
+                                        >
+                                          {action === "split"
+                                            ? "P"
+                                            : action === "surrender"
+                                              ? "R"
+                                              : action[0].toUpperCase()}
+                                          {annotate && (
+                                            <span
+                                              className="cell-coverage"
+                                              data-status={
+                                                !cell
+                                                  ? "unseen"
+                                                  : cell.needsReview
+                                                    ? "review"
+                                                    : "practiced"
+                                              }
+                                              aria-hidden="true"
+                                            >
+                                              {cell
+                                                ? `${cell.needsReview ? "!" : "✓"} ${cell.decisions}`
+                                                : "○"}
+                                            </span>
+                                          )}
+                                        </button>
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
                               ))}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </>

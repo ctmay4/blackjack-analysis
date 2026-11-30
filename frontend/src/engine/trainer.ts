@@ -4,7 +4,7 @@ import { parseCheckpoint } from "./checkpoint";
 import type { StatsCheckpoint, TrainerCheckpoint } from "./checkpoint";
 import { BlackjackGame, handValue, isBlackjack } from "./game";
 import { sessionConfig } from "./session-config";
-import { targetCards } from "./practice-target";
+import { openingTarget, targetCards, targetKey } from "./practice-target";
 import type { PracticeTarget } from "./practice-target";
 import { Strategy } from "./strategy";
 import type { Action, Recommendation } from "./types";
@@ -519,38 +519,37 @@ export class TrainerSession {
       : this.feedback.correct === false
         ? this.feedback.recommendation
         : null;
-    let missedOpening: PracticeTarget | null = null;
-    if (complete && openingMiss) {
+    const reference =
+      openingMiss ??
+      (delayed
+        ? this.attempts[0]
+        : this.feedback.correct === true
+          ? this.attempts.at(-1)
+          : null);
+    let matchup: PracticeTarget | null = null;
+    if (reference?.opening) {
       const [first, second] = round.hands[0].cards;
-      const dealer = openingMiss.recommendation.dealerCard;
-      if (round.splitsUsed > 0 || first.value === second?.value)
-        missedOpening = { kind: "pair", player: first.value, dealer };
-      else if (second && (first.value === 11 || second.value === 11))
-        missedOpening = {
-          kind: "soft",
-          player: Math.min(first.value, second.value),
+      const dealer = reference.recommendation.dealerCard;
+      if (round.splitsUsed > 0 || second)
+        matchup = openingTarget(
+          first.value,
+          round.splitsUsed > 0 ? first.value : second.value,
           dealer,
-        };
-      else if (second)
-        missedOpening = {
-          kind: "hard",
-          player: first.value + second.value,
-          dealer,
-        };
-
-      const current = this.configValue.target;
-      if (
-        missedOpening &&
-        current?.kind === missedOpening.kind &&
-        current.player === missedOpening.player &&
-        current.dealer === missedOpening.dealer
-      )
-        missedOpening = null;
+        );
     }
-    if (recommendation || missedOpening)
+    const current = this.configValue.target;
+    const missedOpening =
+      complete &&
+      openingMiss &&
+      matchup &&
+      (!current || targetKey(current) !== targetKey(matchup))
+        ? matchup
+        : null;
+    if (recommendation || matchup)
       return {
         reason: recommendation ? strategyReason(recommendation) : null,
         missedOpening,
+        ...(matchup ? { openingMatchup: matchup } : {}),
       };
   }
   snapshot(): SessionSnapshot {

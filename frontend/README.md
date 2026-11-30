@@ -189,8 +189,11 @@ exposure/variance. Short Monte Carlo runs may be noisy; no profitability claim.
 `App.tsx` defaults to Hand practice and replaces its main content in Simulation
 mode, preserving saved practice and suppressing gameplay shortcuts. Timed
 challenges pause and require manual resume. Desktop simulation uses a wide grid;
-mobile stacks the controls. Simulation settings/results are temporary and reset
-on leaving the mode. No storage/backup schema changes are needed.
+mobile stacks the controls. The seed and table rules are under Advanced settings.
+Switching modes cancels a running worker but retains settings and the last
+completed run until reload. The plot shows the mean, interval, and break-even
+reference; the table provides exact displayed values. No storage/backup schema
+changes are needed.
 `tests/simulation-mode.spec.ts` covers custom rules, saved-hand isolation,
 keyboard isolation, desktop width, accessibility, narrow/large-text reflow,
 and the default mode after refresh.
@@ -208,6 +211,12 @@ an opening-hand drill. `Config.practice = "targeted"` requires a strictly valida
 old saves remain unchanged. Checkpoints, history JSON, and backups retain targets.
 The visible target is also included in history/review. Rules, wager, and feedback
 mode are inherited; session scores and bankroll restart normally.
+
+The coverage overlay reads retained journal rounds only when requested. It
+groups scored original two-card choices by matchup and exact table rules,
+including correction retries in the counts but not letting them clear a
+review flag. It does not count later hits, split-hand choices, or pending
+delayed feedback. Coverage can be incomplete for legacy or pruned journals.
 
 Targets use the chart's representative two-card values: hard totals use 2 plus
 (total − 2) below 12 and 10 plus (total − 10) otherwise; soft rows use ace plus
