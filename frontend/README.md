@@ -67,8 +67,21 @@ Browser eviction/site-data deletion can remove both caches and saved practice.
 - `src/session-store.ts`: IndexedDB active-session/history store. Read/compare/write
   mutations happen in a single transaction across tabs. Promises resolve only
   after commit, never merely after an individual write request succeeds.
-- `src/App.tsx`: approved React interface, dialogs, settings, and keyboard/touch
-  interaction. It renders masked snapshots rather than reading engine internals.
+- `src/App.tsx`: app orchestration only — session load/mutate lifecycle, overlay
+  and mode state, chart-loading effects, and composing the views below. It
+  renders masked snapshots rather than reading engine internals.
+- Extracted views: `src/AppHeader.tsx` (brand, mode switch, tools),
+  `src/PracticeWorkspace.tsx` (table, feedback, actions, session sidebar),
+  `src/SetupScreen.tsx`/`src/SetupOptions.tsx`/`src/Settings.tsx` (setup and
+  session settings), `src/StrategyChart.tsx` (chart dialog body),
+  `src/Stats.tsx`, `src/Help.tsx`, and shared `src/Card.tsx`/`src/Modal.tsx`.
+  Shared labels live in `src/practice-labels.ts`, currency/percent formatting
+  in `src/format.ts`, shell types (`Overlay`, `StudioMode`) in
+  `src/app-types.ts`, and global shortcuts in `src/usePracticeKeyboard.ts`.
+- Styles: `src/base.css`, `src/table.css`, `src/panels.css`, `src/dialogs.css`,
+  and `src/responsive.css` (split from the former `styles.css`), imported in
+  that order by `src/main.tsx` before `live.css`, `desktop.css`,
+  `compact-desktop.css`, and `header.css` so the cascade is unchanged.
 
 Each mutation restores a detached candidate from the last committed checkpoint,
 checks its session ID/revision, applies the action, and commits the new state.

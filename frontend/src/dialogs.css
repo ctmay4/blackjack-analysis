@@ -1,0 +1,197 @@
+/* Split from styles.css (dialogs, settings fields, strategy chart, and review lists.) Import order in main.tsx preserves the original cascade. */
+dialog {
+  background: #19252b;
+  color: var(--text);
+  border: 1px solid #ffffff20;
+  border-radius: 17px;
+  padding: 28px;
+  width: min(520px, calc(100% - 28px));
+  max-height: calc(100dvh - 40px);
+  box-shadow: 0 30px 100px #0008;
+}
+dialog::backdrop {
+  background: #060e13b8;
+  backdrop-filter: blur(7px);
+}
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.dialog-header h2 {
+  font: 600 24px var(--heading);
+  letter-spacing: -0.7px;
+  margin-top: 8px;
+}
+.dialog-intro {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 19px 0 24px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: #b9cbce;
+  margin: 17px 0;
+}
+.field select,
+.field input {
+  width: 100%;
+  border: 1px solid #ffffff18;
+  border-radius: 7px;
+  background: #101b20;
+  color: var(--text);
+  padding: 11px;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.field-grid .field {
+  margin-top: 0;
+}
+details {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #d1dcdf;
+}
+.checkbox-field {
+  display: block;
+  font-size: 12px;
+  margin: 12px 0;
+  color: #bdced1;
+}
+.checkbox-field input {
+  accent-color: var(--accent);
+  margin-right: 8px;
+}
+.form-note {
+  font-size: 11px;
+  color: #89a1a9;
+  line-height: 1.7;
+  margin-top: 22px;
+}
+.full-width {
+  width: 100%;
+  margin-top: 5px;
+}
+.chart-scroll {
+  overflow: auto;
+}
+.strategy-chart {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+}
+.strategy-chart caption {
+  text-align: left;
+  color: var(--muted);
+  font-size: 10px;
+  padding-bottom: 12px;
+}
+.strategy-chart th {
+  font-weight: 500;
+  color: #9eb5bc;
+  height: 30px;
+}
+.strategy-chart td {
+  padding: 8px 5px;
+  border-radius: 4px;
+}
+.strategy-chart td:has(.chart-cell) {
+  padding: 0;
+}
+.chart-cell {
+  display: block;
+  width: 100%;
+  min-width: 25px;
+  min-height: 32px;
+  padding: 8px 5px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+}
+.chart-cell:focus-visible {
+  outline-offset: 0;
+}
+.drill-target {
+  margin: 8px 16px;
+  text-align: center;
+  color: var(--accent);
+}
+.chart-hit {
+  background: #d7be7e22;
+  color: #e0c78c;
+}
+.chart-stand {
+  background: #8ae0c426;
+  color: #9ae3cc;
+}
+.chart-legend {
+  display: flex;
+  gap: 20px;
+  font-size: 11px;
+  margin-top: 18px;
+  color: var(--muted);
+}
+.chart-legend b {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 4px;
+  margin-right: 6px;
+  font-weight: 500;
+}
+.breakdown-row,
+.review-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.breakdown-row strong {
+  color: var(--accent);
+  font-weight: 500;
+}
+.breakdown-row small {
+  color: var(--muted);
+  font-size: 11px;
+  margin-left: 9px;
+}
+.review-heading {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 28px 0 3px;
+}
+.review-item {
+  font-size: 12px;
+  color: #b4c7ca;
+}
+.review-item > span:last-child {
+  color: #d5b888;
+}
+.shortcut-list {
+  margin-top: 20px;
+}
+.shortcut-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: #b5c9ce;
+}

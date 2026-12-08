@@ -111,11 +111,14 @@ Settings reject impossible pair practice with zero allowed splits immediately,
 rather than dealing 10,000 unmatched hands. Strict JSON-boundary validation also
 rejects unknown fields, nonfinite numbers, coerced string amounts, and non-plain objects.
 
-## Next milestones
+## Current state
 
-Pages deployment and browser-local session history/review are complete. History
-is an application-layer concern (`../session-history.ts`), not part of trainer
-checkpoints; engine fixtures and active-save formats remain unchanged.
+Pages deployment, browser-local session history/review, full JSON
+backup/restore and report exports, cross-session mistake drills, and Web
+Worker simulations are all complete. History is an application-layer concern
+(`../session-history.ts`), not part of trainer checkpoints; engine fixtures
+and active-save formats remain unchanged.
 
-Next: export/import backups, cross-session mistake drills, and, if useful,
-Web Worker simulations.
+Remaining feature candidates are tracked in the root README's "Upcoming
+features" list (expanded progression exercises, more Hi-Lo deviation drills,
+saved advanced-practice progress, and risk-of-ruin analysis).

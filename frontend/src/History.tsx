@@ -4,18 +4,11 @@ import type { SessionHistory, SessionJournal } from "./session-history";
 import { REVIEW_ROUND_LIMIT } from "./session-history";
 import type { CardData } from "./engine/types";
 import { targetLabel } from "./engine/practice-target";
+import { percentOf, signedCurrency } from "./format";
 import "./history.css";
 import HistoryCharts from "./HistoryCharts";
 import BackupTools from "./BackupTools";
 
-const percent = (correct: number, decisions: number) =>
-  decisions ? `${Math.round((correct / decisions) * 100)}%` : "—";
-const money = (value: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    signDisplay: "exceptZero",
-  }).format(value);
 const date = (value: number | null) =>
   value === null
     ? "Before history was enabled"
@@ -56,17 +49,17 @@ function SessionReview({ session }: { session: SessionJournal }) {
         <br />
         {session.stats.correctDecisions} of {session.stats.decisions} decisions
         correct ·{" "}
-        {percent(session.stats.correctDecisions, session.stats.decisions)}{" "}
+        {percentOf(session.stats.correctDecisions, session.stats.decisions)}{" "}
         accuracy
         <br />
         {session.stats.rounds} settled rounds · Profit{" "}
-        {money(session.bankroll - session.config.bankroll)}
+        {signedCurrency(session.bankroll - session.config.bankroll)}
       </p>
       <details>
         <summary>All saved table rules</summary>
         <p className="form-note">
-          Wager {money(session.config.bet)} · Starting bankroll{" "}
-          {money(session.config.bankroll)}
+          Wager {signedCurrency(session.config.bet)} · Starting bankroll{" "}
+          {signedCurrency(session.config.bankroll)}
           <br />
           Maximum splits {session.config.rules.max_splits} · Re-split aces{" "}
           {session.config.rules.resplit_aces ? "on" : "off"}
@@ -108,14 +101,14 @@ function SessionReview({ session }: { session: SessionJournal }) {
         >
           <summary>
             Round {round.number} · {round.complete ? "Complete" : "Unfinished"}
-            {round.profit !== null ? ` · ${money(round.profit)}` : ""}
+            {round.profit !== null ? ` · ${signedCurrency(round.profit)}` : ""}
           </summary>
           <p className="form-note">Dealer: {cards(round.dealer)}</p>
           {round.hands.map((hand, handIndex) => (
             <p className="form-note" key={handIndex}>
               Hand {handIndex + 1}: {cards(hand.cards)} ·{" "}
               {hand.outcome ?? "unsettled"}
-              {hand.profit !== null ? ` · ${money(hand.profit)}` : ""}
+              {hand.profit !== null ? ` · ${signedCurrency(hand.profit)}` : ""}
             </p>
           ))}
           {!round.decisions.length && (
@@ -255,7 +248,7 @@ export default function History({
               <p className="history-totals" aria-label="Cumulative statistics">
                 {history.sessions.length} ended sessions · {stats.correct} of{" "}
                 {stats.decisions} decisions correct ·{" "}
-                {percent(stats.correct, stats.decisions)} accuracy
+                {percentOf(stats.correct, stats.decisions)} accuracy
                 <br />
                 {stats.rounds} settled rounds · {stats.hands} resolved hands ·
                 Best streak {stats.best_streak}
@@ -263,7 +256,7 @@ export default function History({
                 {stats.wins} wins · {stats.losses} losses · {stats.pushes}{" "}
                 pushes · {stats.surrenders} surrenders
                 <br />
-                Total settled profit: {money(history.totals.profit)}
+                Total settled profit: {signedCurrency(history.totals.profit)}
               </p>
               <p className="form-note">
                 Accuracy is weighted by decisions, not averaged across sessions.
@@ -274,7 +267,7 @@ export default function History({
                 <div className="breakdown-row" key={row.kind}>
                   <span>{row.kind} hands</span>
                   <strong>
-                    {percent(row.correct, row.decisions)}{" "}
+                    {percentOf(row.correct, row.decisions)}{" "}
                     <small>
                       {row.correct} / {row.decisions}
                     </small>
@@ -311,8 +304,11 @@ export default function History({
                       ? `Chart drill: ${targetLabel(item.config.target)}`
                       : item.config.practice}{" "}
                     · {item.stats.decisions} decisions ·{" "}
-                    {percent(item.stats.correctDecisions, item.stats.decisions)}{" "}
-                    · {money(item.bankroll - item.config.bankroll)}
+                    {percentOf(
+                      item.stats.correctDecisions,
+                      item.stats.decisions,
+                    )}{" "}
+                    · {signedCurrency(item.bankroll - item.config.bankroll)}
                   </span>
                 </button>
               ))}

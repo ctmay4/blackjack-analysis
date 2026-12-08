@@ -1,0 +1,436 @@
+/* Split from styles.css (breakpoint and accessibility media queries.) Import order in main.tsx preserves the original cascade. */
+@media (min-width: 1450px) {
+  .app-shell {
+    padding: 0 60px;
+  }
+  .play-surface {
+    min-height: 460px;
+    padding-top: 33px;
+  }
+  .table-divider {
+    margin: 28px auto;
+  }
+}
+@media (max-width: 1100px) {
+  .app-shell {
+    padding: 0 28px;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 16px;
+  }
+  .panel {
+    padding: 17px;
+  }
+  .rules-summary {
+    font-size: 9px;
+  }
+  .table-toolbar {
+    padding: 17px;
+  }
+  .decision-area {
+    padding: 17px;
+  }
+  .action-button {
+    gap: 8px;
+  }
+  .action-footer {
+    font-size: 8px;
+  }
+  .text-button {
+    font-size: 8px;
+  }
+  .player-hands {
+    gap: 6px;
+  }
+  .player-hand {
+    min-width: 170px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .card {
+    width: 70px;
+    height: 101px;
+  }
+  .cards {
+    min-height: 103px;
+  }
+  .play-surface {
+    min-height: 415px;
+  }
+  .mini-metrics {
+    gap: 10px;
+  }
+  .mini-metrics .metric-label {
+    font-size: 10px;
+  }
+}
+@media (max-width: 850px) {
+  .app-shell {
+    padding: 0 22px;
+    max-width: 720px;
+  }
+  .app-header {
+    height: 90px;
+  }
+  .page-heading {
+    padding: 28px 0 23px;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .session-panel {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 30px;
+  }
+  .session-panel .panel-heading {
+    grid-column: 1/-1;
+  }
+  .accuracy-block {
+    margin-top: 17px;
+  }
+  .mini-metrics {
+    margin-top: 17px;
+    padding-top: 0;
+    border: 0;
+    align-items: center;
+  }
+  .session-panel .panel-link {
+    grid-column: 1/-1;
+  }
+  .quiet-note {
+    grid-column: 1/-1;
+  }
+  .play-surface {
+    min-height: 425px;
+  }
+  .table-toolbar {
+    padding: 18px 22px;
+  }
+  .card {
+    width: 78px;
+    height: 110px;
+  }
+  .cards {
+    min-height: 112px;
+  }
+  .decision-area {
+    padding: 20px 22px;
+  }
+  .player-hands {
+    gap: 24px;
+  }
+  .player-hand {
+    min-width: 200px;
+  }
+  .chart-trigger {
+    padding: 10px;
+  }
+  .chart-trigger kbd {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .preview-bar {
+    padding: 8px 13px;
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+  .preview-note {
+    display: none;
+  }
+  .preview-bar label {
+    font-size: 10px;
+  }
+  .preview-bar select {
+    max-width: 145px;
+    font-size: 10px;
+  }
+  .app-shell {
+    padding: 0 14px;
+  }
+  .app-header {
+    height: 78px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 35px;
+    height: 39px;
+    font-size: 28px;
+    border-radius: 10px;
+  }
+  .brand small {
+    font-size: 6px;
+    letter-spacing: 1.5px;
+  }
+  .local-label {
+    display: none;
+  }
+  .app-header nav {
+    gap: 8px;
+  }
+  .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+  .page-heading {
+    display: block;
+    position: relative;
+    padding: 24px 0 22px;
+  }
+  .eyebrow {
+    font-size: 8px;
+    letter-spacing: 1.8px;
+  }
+  h1 {
+    font-size: 24px;
+    margin-top: 9px;
+    letter-spacing: -0.9px;
+  }
+  .page-heading p {
+    font-size: 11px;
+    max-width: 260px;
+  }
+  .chart-trigger {
+    position: absolute;
+    right: 0;
+    top: 20px;
+    border: 0;
+    font-size: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .chart-trigger > span {
+    font-size: 23px;
+  }
+  .chart-trigger > kbd {
+    display: none;
+  }
+  .table-panel {
+    border-radius: 13px;
+  }
+  .table-toolbar {
+    padding: 14px 13px;
+  }
+  .table-label {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+  .rules-summary {
+    font-size: 8px;
+  }
+  .rules-summary span {
+    padding: 0 2px;
+  }
+  .play-surface {
+    padding: 22px 12px 14px;
+    min-height: 392px;
+  }
+  .hand-heading {
+    font-size: 9px;
+    margin-bottom: 13px;
+  }
+  .hand-heading > span {
+    font-size: 9px;
+  }
+  .card {
+    width: 69px;
+    height: 97px;
+  }
+  .cards {
+    gap: 8px;
+    min-height: 99px;
+  }
+  .card-corner {
+    font-size: 18px;
+    left: 8px;
+    top: 7px;
+  }
+  .card-center {
+    font-size: 33px;
+  }
+  .card-bottom {
+    font-size: 15px;
+  }
+  .table-divider {
+    margin: 21px auto;
+    font-size: 7px;
+  }
+  .player-hands {
+    gap: 10px;
+  }
+  .player-hand {
+    min-width: 0;
+    padding: 0 5px 10px;
+    flex: 0 1 auto;
+  }
+  .player-hand.split-active {
+    padding-top: 8px;
+  }
+  .player-hand .hand-heading {
+    gap: 6px;
+    letter-spacing: 1px;
+  }
+  .player-hands.is-split .card {
+    width: 57px;
+    height: 82px;
+  }
+  .player-hands.is-split .cards {
+    gap: 6px;
+    min-height: 84px;
+  }
+  .player-hands.is-split .card-corner {
+    font-size: 15px;
+    left: 6px;
+    top: 6px;
+  }
+  .player-hands.is-split .card-corner small {
+    font-size: 11px;
+  }
+  .player-hands.is-split .card-center {
+    font-size: 27px;
+  }
+  .player-hands.is-split .card-bottom {
+    font-size: 13px;
+  }
+  .round-caption {
+    font-size: 9px;
+    margin-top: 7px;
+  }
+  .decision-area {
+    padding: 14px 13px 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .feedback {
+    padding: 11px 10px;
+    gap: 9px;
+    margin-bottom: 13px;
+    min-height: 70px;
+  }
+  .feedback strong {
+    font-size: 12px;
+  }
+  .feedback p {
+    font-size: 10px;
+  }
+  .feedback-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .actions {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .action-button {
+    min-height: 47px;
+    justify-content: space-between;
+    padding: 0 15px;
+    font-size: 12px;
+  }
+  .action-button.next {
+    justify-content: center;
+    min-height: 52px;
+  }
+  .action-footer {
+    margin-top: 12px;
+    font-size: 8px;
+    line-height: 1.5;
+  }
+  .action-footer .text-button {
+    font-size: 8px;
+  }
+  .sidebar {
+    gap: 12px;
+  }
+  .session-panel {
+    column-gap: 18px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .panel-heading h2 {
+    font-size: 12px;
+  }
+  .pill {
+    font-size: 6px;
+    padding: 4px 5px;
+  }
+  .accuracy-value {
+    font-size: 35px;
+  }
+  .accuracy-value svg {
+    width: 55px;
+    margin-right: 3px;
+  }
+  .accuracy-value > span {
+    font-size: 18px;
+  }
+  .metric-label {
+    font-size: 10px;
+  }
+  .metric-note {
+    font-size: 8px;
+  }
+  .mini-metrics {
+    gap: 10px;
+  }
+  .mini-metrics .metric-label {
+    font-size: 8px;
+  }
+  .mini-metrics strong {
+    font-size: 23px;
+  }
+  .mini-metrics small {
+    font-size: 7px;
+  }
+  .bankroll-panel,
+  .practice-panel {
+    grid-column: 1/-1;
+  }
+  .bankroll-value {
+    font-size: 30px;
+  }
+  .bankroll-bottom {
+    font-size: 10px;
+  }
+  .focus-row p {
+    font-size: 10px;
+  }
+  .settings-chips span {
+    font-size: 9px;
+  }
+  .quiet-note {
+    padding: 3px 5px;
+  }
+  dialog {
+    padding: 22px;
+    max-height: calc(100dvh - 24px);
+  }
+  .dialog-header h2 {
+    font-size: 22px;
+  }
+}
+@media (forced-colors: active) {
+  .table-watermark {
+    display: none;
+  }
+  .card {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,211 @@
+/* Split from styles.css (session sidebar and bankroll panels.) Import order in main.tsx preserves the original cascade. */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.panel {
+  background: linear-gradient(135deg, #ffffff02, transparent), var(--panel);
+  border: 1px solid #ffffff0b;
+  border-radius: 13px;
+  padding: 20px;
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+h2 {
+  font-size: 13px;
+  font-weight: 550;
+  margin: 0;
+}
+.pill {
+  font-size: 7px;
+  letter-spacing: 1px;
+  color: #9cb5b4;
+  border: 1px solid #ffffff0c;
+  background: #ffffff03;
+  padding: 5px 7px;
+  border-radius: 4px;
+}
+.accuracy-block {
+  margin-top: 24px;
+}
+.metric-label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.accuracy-value {
+  font-family: var(--heading);
+  font-weight: 600;
+  font-size: 43px;
+  letter-spacing: -2px;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.accuracy-value > span {
+  font-size: 22px;
+  color: #9eb2b8;
+  letter-spacing: 0;
+  margin-top: 9px;
+}
+.accuracy-value svg {
+  margin-left: auto;
+  width: 94px;
+  height: 35px;
+  overflow: visible;
+}
+.accuracy-value path {
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.progress-track {
+  height: 4px;
+  background: #ffffff08;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 6px 0 8px;
+}
+.progress-track span {
+  display: block;
+  width: 94%;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.metric-note {
+  font-size: 10px;
+  color: #718c93;
+  margin: 0;
+}
+.mini-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 20px;
+}
+.mini-metrics strong {
+  display: block;
+  font: 600 25px var(--heading);
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.streak-icon {
+  font-size: 17px;
+  color: var(--accent);
+  margin-left: 3px;
+}
+.mini-metrics small {
+  font-size: 8px;
+  color: #79939a;
+  display: block;
+}
+.panel-link {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 0 0;
+  margin-top: 19px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  font-size: 10px;
+  color: #b2c9cb;
+  text-align: left;
+}
+.panel-link span {
+  color: var(--accent);
+}
+.panel-link:hover {
+  color: var(--accent);
+}
+.subtle-icon {
+  font-size: 20px;
+  color: #7b969c;
+}
+.bankroll-value {
+  font: 600 29px var(--heading);
+  letter-spacing: -1px;
+  margin-top: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.bankroll-value > span {
+  font-size: 20px;
+  color: #738f97;
+  font-weight: 400;
+}
+.bankroll-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 9px;
+  color: #7c959c;
+  margin-top: 8px;
+}
+.profit {
+  color: var(--accent);
+}
+.focus-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 19px;
+}
+.focus-icon {
+  width: 34px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff10;
+  background: #ffffff03;
+  border-radius: 8px;
+  font-size: 24px;
+  color: var(--accent);
+}
+.focus-row strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+.focus-row p {
+  font-size: 9px;
+  color: #819aa2;
+  margin: 4px 0 0;
+}
+.settings-chips {
+  display: flex;
+  gap: 7px;
+  margin-top: 16px;
+}
+.settings-chips span {
+  font-size: 8px;
+  padding: 5px 7px;
+  color: #9cb4ba;
+  border-radius: 4px;
+  background: #ffffff04;
+  border: 1px solid #ffffff08;
+}
+.quiet-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 0 9px;
+  color: #6f8b91;
+}
+.quiet-note > span {
+  font-size: 20px;
+}
+.quiet-note p {
+  font-size: 10px;
+  margin: 0;
+}

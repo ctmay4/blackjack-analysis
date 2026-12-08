@@ -1,4 +1,4 @@
-/* Live application states layered over the approved visual mockup. */
+/* Live application states layered over the base styles. */
 /* Animate presentation only: controls and committed game state never wait for
    an animation. Individual translate preserves existing card/fan transforms. */
 @media (prefers-reduced-motion: no-preference) {
