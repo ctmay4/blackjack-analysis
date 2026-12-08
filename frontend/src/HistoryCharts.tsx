@@ -1,12 +1,9 @@
 import { useMemo } from "react";
 import type { SessionJournal } from "./session-history";
 import { chartCoordinates, historicalProgress } from "./history-charts";
+import { money } from "./format";
 import "./history-charts.css";
 
-const money = (value: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
-    value,
-  );
 const accuracy = (value: number | null) =>
   value === null ? "—" : `${value.toFixed(1)}%`;
 
