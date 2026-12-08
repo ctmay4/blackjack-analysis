@@ -408,7 +408,14 @@ export class TrainerSession {
     const randomState = random.getState?.();
     try {
       let matched = false;
-      const limit = this.configValue.practice === "targeted" ? 100_000 : 10_000;
+      // Targeted and missed pools can narrow to one rare cell (e.g. a pair
+      // of 2s against an ace in a single-deck shoe), which the ordinary
+      // limit can exhaust before it is ever dealt.
+      const limit =
+        this.configValue.practice === "targeted" ||
+        this.configValue.practice === "missed"
+          ? 100_000
+          : 10_000;
       for (let attempt = 0; attempt < limit; attempt++) {
         const cutCard =
           this.configValue.rules.decks *

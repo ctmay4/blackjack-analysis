@@ -20,6 +20,19 @@ function situation(session: TrainerSession) {
   const r = session.recommendation!;
   return `${r.handKind} ${r.playerTotal} vs ${r.dealerCard === 11 ? "A" : r.dealerCard}`;
 }
+async function playCorrectRound(
+  controller: SessionController,
+  trainer: () => Promise<TrainerSession>,
+  state: Awaited<ReturnType<SessionController["start"]>>,
+) {
+  while (state.status !== "complete") {
+    state = await controller.choose(
+      state,
+      (await trainer()).recommendation!.action,
+    );
+  }
+  return state;
+}
 
 it("drills archived opening mistakes without importing scores, and resumes deterministically", async () => {
   const { store, controller, trainer } = setup();
@@ -105,6 +118,39 @@ it("includes correct but not-yet-mastered opening cells in missed practice", asy
   const state = await controller.start({ practice: "missed" });
   expect(state.stats.decisions).toBe(0);
   expect((await trainer()).checkpoint().drillSituations).toEqual([key]);
+});
+
+it("keeps a correct pair of aces as a review-due missed target", async () => {
+  const { controller, trainer } = setup();
+  let state = await controller.start({
+    practice: "targeted",
+    target: { kind: "pair", player: 11, dealer: 2 },
+  });
+  expect(situation(await trainer())).toBe("pair 12 vs 2");
+  state = await playCorrectRound(controller, trainer, state);
+  await controller.end(state);
+  await controller.start({ practice: "missed" });
+  expect((await trainer()).checkpoint().drillSituations).toEqual([
+    "pair 12 vs 2",
+  ]);
+  expect(situation(await trainer())).toBe("pair 12 vs 2");
+});
+
+it("keeps an unsplittable pair as a hard review-due missed target", async () => {
+  const { controller, trainer } = setup();
+  let state = await controller.start({
+    practice: "targeted",
+    target: { kind: "pair", player: 8, dealer: 6 },
+    rules: { max_splits: 0 },
+  });
+  expect(situation(await trainer())).toBe("hard 16 vs 6");
+  state = await playCorrectRound(controller, trainer, state);
+  await controller.end(state);
+  await controller.start({ practice: "missed", rules: { max_splits: 0 } });
+  expect((await trainer()).checkpoint().drillSituations).toEqual([
+    "hard 16 vs 6",
+  ]);
+  expect(situation(await trainer())).toBe("hard 16 vs 6");
 });
 
 it("excludes mastered opening cells from missed practice", async () => {

@@ -78,7 +78,10 @@ export function chartCoverage(
  * needs review, or practiced but not yet mastered. Unseen and mastered cells
  * are excluded. Consumed by "frequently missed" practice at session start.
  */
-export function reviewDueSituations(coverage: ChartCoverage): string[] {
+export function reviewDueSituations(
+  coverage: ChartCoverage,
+  rules: Pick<Rules, "max_splits">,
+): string[] {
   return Object.entries(coverage)
     .filter(([, cell]) => cell.needsReview || !cell.mastered)
     .map(([key]) => {
@@ -89,6 +92,7 @@ export function reviewDueSituations(coverage: ChartCoverage): string[] {
           player: Number(player),
           dealer: Number(dealer),
         }),
+        rules,
       );
     })
     .sort();

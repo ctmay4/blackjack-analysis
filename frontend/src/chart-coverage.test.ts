@@ -64,7 +64,7 @@ it("marks a cell mastered after five attempts at 80% or better with the last att
       mastered: true,
     },
   });
-  expect(reviewDueSituations(coverage)).toEqual([]);
+  expect(reviewDueSituations(coverage, session.config.rules)).toEqual([]);
 });
 
 it("keeps cells below the attempt or accuracy thresholds due for review", () => {
@@ -91,7 +91,7 @@ it("keeps cells below the attempt or accuracy thresholds due for review", () => 
     needsReview: false,
     mastered: false,
   });
-  expect(reviewDueSituations(coverage)).toEqual([
+  expect(reviewDueSituations(coverage, fewAttempts.config.rules)).toEqual([
     "hard 15 vs 10",
     "hard 16 vs 10",
   ]);
@@ -109,7 +109,9 @@ it("revokes mastery when the latest attempt is missed", () => {
     needsReview: true,
     mastered: false,
   });
-  expect(reviewDueSituations(coverage)).toEqual(["hard 16 vs 10"]);
+  expect(reviewDueSituations(coverage, session.config.rules)).toEqual([
+    "hard 16 vs 10",
+  ]);
 });
 
 it("does not let a required correction retry clear review or confer mastery", () => {
@@ -137,9 +139,41 @@ it("formats pair and soft due situations like trainer opening misses", () => {
     20,
   );
   const coverage = chartCoverage([pairs, soft], pairs.config.rules);
-  expect(reviewDueSituations(coverage)).toEqual([
+  expect(reviewDueSituations(coverage, pairs.config.rules)).toEqual([
     "pair 16 vs 6",
     "soft 17 vs 2",
+  ]);
+});
+
+it("formats pair aces with the trainer total of 12, not 22", () => {
+  const session = journal([[false]], {
+    cards: [11, 11] as [number, number],
+    dealer: 2,
+  });
+  const coverage = chartCoverage([session], session.config.rules);
+  expect(reviewDueSituations(coverage, session.config.rules)).toEqual([
+    "pair 12 vs 2",
+  ]);
+});
+
+it("classifies pairs as hard or soft when splitting is disabled", () => {
+  const config = { rules: { max_splits: 0 } };
+  const eights = journal(
+    [[true]],
+    { cards: [8, 8] as [number, number], dealer: 6 },
+    config,
+    10,
+  );
+  const aces = journal(
+    [[true]],
+    { cards: [11, 11] as [number, number], dealer: 2 },
+    config,
+    20,
+  );
+  const coverage = chartCoverage([eights, aces], eights.config.rules);
+  expect(reviewDueSituations(coverage, eights.config.rules)).toEqual([
+    "hard 16 vs 6",
+    "soft 12 vs 2",
   ]);
 });
 
@@ -150,5 +184,7 @@ it("ignores cells recorded under different table rules", () => {
     dealer_hits_soft_17: !session.config.rules.dealer_hits_soft_17,
   };
   expect(chartCoverage([session], otherRules)).toEqual({});
-  expect(reviewDueSituations(chartCoverage([session], otherRules))).toEqual([]);
+  expect(
+    reviewDueSituations(chartCoverage([session], otherRules), otherRules),
+  ).toEqual([]);
 });

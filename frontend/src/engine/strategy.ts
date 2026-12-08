@@ -1,6 +1,6 @@
 import standTable from "./resources/stand_soft_17.txt?raw";
 import hitTable from "./resources/hit_soft_17.txt?raw";
-import { evaluateHand } from "./cards";
+import { evaluateHand, handKind } from "./cards";
 import type { Action, Recommendation } from "./types";
 
 export type StrategyType = "stand_soft_17" | "hit_soft_17";
@@ -113,19 +113,12 @@ export class Strategy {
   ): Recommendation {
     const hand = evaluateHand(cards);
     const action = this.decide(dealer, cards, options);
-    const handKind =
-      hand.canSplit && (options.canSplit ?? true)
-        ? "pair"
-        : hand.soft
-          ? "soft"
-          : "hard";
+    const kind = handKind(cards, options.canSplit ?? true);
     const description =
-      handKind === "pair"
-        ? `pair of ${cards[0]}s`
-        : `${handKind} ${hand.total}`;
+      kind === "pair" ? `pair of ${cards[0]}s` : `${kind} ${hand.total}`;
     return {
       action,
-      handKind,
+      handKind: kind,
       playerTotal: hand.total,
       dealerCard: dealer,
       explanation: `Basic strategy recommends ${action} with ${description} against dealer ${dealer === 11 ? "A" : dealer}.`,

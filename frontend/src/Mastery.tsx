@@ -69,9 +69,9 @@ export default function Mastery({
       </div>
       <p className="form-note">
         For one specific opening, select a cell in the strategy chart.
-        Frequently missed uses saved and current opening mistakes; without
-        usable mistakes it falls back to all hands. Filtered results are not
-        profit estimates.
+        Frequently missed uses saved and current opening mistakes and seen cells
+        that are not yet mastered; without usable mistakes or due cells it falls
+        back to all hands. Filtered results are not profit estimates.
       </p>
       {selected && (
         <section aria-label="Confirm exercise">

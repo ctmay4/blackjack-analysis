@@ -60,6 +60,19 @@ export function evaluateHand(cards: readonly number[]) {
   };
 }
 
+/**
+ * Rule-aware hand classification shared by strategy recommendations and
+ * drill targeting: a pair only counts as a pair when splitting is enabled,
+ * otherwise the hand classifies by its soft/hard total.
+ */
+export function handKind(
+  cards: readonly number[],
+  canSplit: boolean,
+): "pair" | "soft" | "hard" {
+  const hand = evaluateHand(cards);
+  return hand.canSplit && canSplit ? "pair" : hand.soft ? "soft" : "hard";
+}
+
 /** Stable JS seed for reproducible tests, not Python's random/shuffle algorithm. */
 export function seededRandom(seed: number): StatefulRandom {
   if (!Number.isSafeInteger(seed))

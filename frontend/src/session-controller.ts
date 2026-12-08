@@ -170,7 +170,10 @@ export class SessionController {
                 ...sessions.flatMap((session) =>
                   session.stats.openingMisses.map(([key]) => key),
                 ),
-                ...reviewDueSituations(chartCoverage(sessions, parsed.rules)),
+                ...reviewDueSituations(
+                  chartCoverage(sessions, parsed.rules),
+                  parsed.rules,
+                ),
               ]),
             ]
           : [],
