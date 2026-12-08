@@ -94,6 +94,43 @@ test("a missed opening explains the recommendation and offers a confirmed drill 
   );
 });
 
+test("five correct opening decisions mark the chart cell mastered", async ({
+  page,
+}) => {
+  await start(page);
+  await page.keyboard.press("t");
+  await page.getByRole("tab", { name: "Soft" }).click();
+  await page
+    .getByRole("button", {
+      name: "Practice Soft 19 (A, 8) vs 2: stand",
+      exact: true,
+    })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Start this chart drill?");
+  await dialog.getByRole("button", { name: "Confirm chart drill" }).click();
+  await expect(dialog).toHaveCount(0);
+  for (let round = 0; round < 5; round++) {
+    await page.getByRole("button", { name: "Stand S", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Next hand" })).toBeVisible();
+    if (round < 4)
+      await page.getByRole("button", { name: "Next hand" }).click();
+  }
+  await page.keyboard.press("t");
+  await page.getByRole("tab", { name: "Soft" }).click();
+  await page.getByRole("checkbox", { name: "Practice coverage" }).check();
+  await expect(
+    page.getByRole("button", {
+      name: "Practice Soft 19 (A, 8) vs 2: stand",
+      exact: true,
+    }),
+  ).toHaveAttribute(
+    "aria-description",
+    "Mastered. 5 correct out of 5 decisions.",
+  );
+  await expect(page.getByRole("dialog")).toContainText("★ Mastered");
+});
+
 test("rule presets replace all rules, preserve training settings, and resume", async ({
   page,
 }) => {

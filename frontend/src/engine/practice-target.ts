@@ -80,6 +80,21 @@ export function targetLabel(target: PracticeTarget): string {
   return `${target.kind === "hard" ? `Hard ${target.player}` : target.kind === "soft" ? `Soft ${target.player + 11}` : "Pair"} (${cards}) vs ${cardName(target.dealer)}`;
 }
 
+/**
+ * The situation string TrainerSession uses for opening mistakes, e.g.
+ * "soft 17 vs 2" for A6 and "pair 16 vs 6" for 8s. Missed-practice
+ * filtering compares these strings, so conversions must match exactly.
+ */
+export function targetSituation(target: PracticeTarget): string {
+  const total =
+    target.kind === "soft"
+      ? target.player + 11
+      : target.kind === "pair"
+        ? target.player * 2
+        : target.player;
+  return `${target.kind} ${total} vs ${target.dealer === 11 ? "A" : target.dealer}`;
+}
+
 export function chartTarget(
   section: string,
   row: string,

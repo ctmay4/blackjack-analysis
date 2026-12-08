@@ -1,4 +1,9 @@
-import { openingTarget, targetKey } from "./engine/practice-target";
+import {
+  openingTarget,
+  parsePracticeTarget,
+  targetKey,
+  targetSituation,
+} from "./engine/practice-target";
 import type { Rules } from "./engine/types";
 import type { SessionJournal } from "./session-history";
 
@@ -6,6 +11,8 @@ export interface CellCoverage {
   decisions: number;
   correct: number;
   needsReview: boolean;
+  /** At least 5 attempts, at least 80% correct, and the last attempt correct. */
+  mastered: boolean;
 }
 export type ChartCoverage = Record<string, CellCoverage>;
 
@@ -40,6 +47,7 @@ export function chartCoverage(
             decisions: 0,
             correct: 0,
             needsReview: false,
+            mastered: false,
           });
           cell.decisions++;
           cell.correct += Number(decision.correct);
@@ -54,5 +62,34 @@ export function chartCoverage(
       }
     }
   }
+  for (const cell of Object.values(cells)) {
+    // Integer arithmetic mirrors sessionMastery; a required correction keeps
+    // needsReview set, so retries alone can never confer mastery.
+    cell.mastered =
+      cell.decisions >= 5 &&
+      cell.correct * 5 >= cell.decisions * 4 &&
+      !cell.needsReview;
+  }
   return cells;
+}
+
+/**
+ * Situation strings for seen cells that still need work under these rules:
+ * needs review, or practiced but not yet mastered. Unseen and mastered cells
+ * are excluded. Consumed by "frequently missed" practice at session start.
+ */
+export function reviewDueSituations(coverage: ChartCoverage): string[] {
+  return Object.entries(coverage)
+    .filter(([, cell]) => cell.needsReview || !cell.mastered)
+    .map(([key]) => {
+      const [kind, player, dealer] = key.split(":");
+      return targetSituation(
+        parsePracticeTarget({
+          kind,
+          player: Number(player),
+          dealer: Number(dealer),
+        }),
+      );
+    })
+    .sort();
 }

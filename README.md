@@ -77,10 +77,14 @@ See [`frontend/README.md`](frontend/README.md) for architecture and testing.
   mistake to the corresponding cell without changing the session. Turn on
   **Practice coverage** to see counts and review status from retained, scored
   opening decisions in your active and saved sessions with exactly the same
-  table rules. A correct forced retry does not clear a miss.
+  table rules. A correct forced retry does not clear a miss. A cell is
+  **Mastered** after at least 5 attempts with at least 80% correct and the
+  last attempt correct; a later miss makes it due for review again.
 - **Frequently missed** targets opening-hand mistakes from saved sessions and
-  current practice. Targets are selected when starting or replacing a session;
-  without usable mistakes, practice falls back to all hands.
+  current practice, plus retained cells that are not yet mastered under the
+  new session's table rules. Targets are selected when starting or replacing
+  a session; without usable mistakes or due cells, practice falls back to all
+  hands.
 - **Rule preset** offers four six-deck combinations: stand/hit soft 17, with or
   without late surrender. Expand **Table rules** to customize deck count, DAS,
   split limits, re-splitting aces, and one-card split aces.

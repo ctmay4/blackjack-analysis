@@ -40,7 +40,12 @@ it("counts scored opening decisions from active and archived sessions only under
   const initial = await controller.start({ feedback_mode: "correction" });
   const missed = await controller.choose(initial, "hit");
   expect(await controller.coverage(missed, missed.config.rules)).toEqual({
-    "soft:8:2": { decisions: 1, correct: 0, needsReview: true },
+    "soft:8:2": {
+      decisions: 1,
+      correct: 0,
+      needsReview: true,
+      mastered: false,
+    },
   });
   const retried = await controller.choose(missed, "stand");
   await expect(
@@ -51,16 +56,31 @@ it("counts scored opening decisions from active and archived sessions only under
   const delayed = await controller.reset(retried, { feedback_mode: "delayed" });
   const pending = await controller.choose(delayed, "hit");
   expect(await controller.coverage(pending, pending.config.rules)).toEqual({
-    "soft:8:2": { decisions: 2, correct: 1, needsReview: true },
+    "soft:8:2": {
+      decisions: 2,
+      correct: 1,
+      needsReview: true,
+      mastered: false,
+    },
   });
   const settled = await controller.choose(pending, "stand");
   expect(await controller.coverage(settled, settled.config.rules)).toEqual({
-    "soft:8:2": { decisions: 3, correct: 1, needsReview: true },
+    "soft:8:2": {
+      decisions: 3,
+      correct: 1,
+      needsReview: true,
+      mastered: false,
+    },
   });
   const fresh = await controller.reset(settled, {});
   const correct = await controller.choose(fresh, "stand");
   expect(await controller.coverage(correct, correct.config.rules)).toEqual({
-    "soft:8:2": { decisions: 4, correct: 2, needsReview: false },
+    "soft:8:2": {
+      decisions: 4,
+      correct: 2,
+      needsReview: false,
+      mastered: false,
+    },
   });
   const different = await controller.reset(correct, {
     rules: { dealer_hits_soft_17: true },

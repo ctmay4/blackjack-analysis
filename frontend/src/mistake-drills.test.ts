@@ -90,6 +90,45 @@ it("does not train on unscored delayed choices or copy inherited drill targets i
   expect((await trainer()).checkpoint().drillSituations).toBeUndefined();
 });
 
+it("includes correct but not-yet-mastered opening cells in missed practice", async () => {
+  const { controller, trainer } = setup();
+  const initial = await controller.start({});
+  const original = await trainer();
+  const key = situation(original);
+  // A single correct opening: no opening miss, but the cell is seen and unmastered.
+  await controller.end(
+    await controller.choose(initial, original.recommendation!.action),
+  );
+  expect((await controller.history()).sessions[0].stats.openingMisses).toEqual(
+    [],
+  );
+  const state = await controller.start({ practice: "missed" });
+  expect(state.stats.decisions).toBe(0);
+  expect((await trainer()).checkpoint().drillSituations).toEqual([key]);
+});
+
+it("excludes mastered opening cells from missed practice", async () => {
+  const { controller, trainer } = setup();
+  let state = await controller.start({
+    practice: "targeted",
+    target: { kind: "soft", player: 8, dealer: 2 },
+  });
+  for (let round = 0; round < 5; round++) {
+    while (state.status !== "complete") {
+      state = await controller.choose(
+        state,
+        (await trainer()).recommendation!.action,
+      );
+    }
+    if (round < 4) state = await controller.choose(state, "next");
+  }
+  expect(state.stats.decisions).toBe(5);
+  expect(state.stats.accuracy).toBe(1);
+  await controller.end(state);
+  await controller.start({ practice: "missed" });
+  expect((await trainer()).checkpoint().drillSituations).toBeUndefined();
+});
+
 it("ignores archived situations unreachable under the selected rules", () => {
   const session = new TrainerSession(
     { practice: "missed", rules: { max_splits: 0 } },
