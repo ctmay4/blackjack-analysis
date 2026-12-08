@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { chartCoverage, reviewDueSituations } from "./chart-coverage";
+import { chartCoverage, reviewDueTargets } from "./chart-coverage";
 import { beginJournal } from "./session-history";
 import type { ReviewDecision } from "./session-history";
 import { TrainerSession } from "./engine/trainer";
@@ -64,7 +64,7 @@ it("marks a cell mastered after five attempts at 80% or better with the last att
       mastered: true,
     },
   });
-  expect(reviewDueSituations(coverage, session.config.rules)).toEqual([]);
+  expect(reviewDueTargets(coverage)).toEqual([]);
 });
 
 it("keeps cells below the attempt or accuracy thresholds due for review", () => {
@@ -91,9 +91,9 @@ it("keeps cells below the attempt or accuracy thresholds due for review", () => 
     needsReview: false,
     mastered: false,
   });
-  expect(reviewDueSituations(coverage, fewAttempts.config.rules)).toEqual([
-    "hard 15 vs 10",
-    "hard 16 vs 10",
+  expect(reviewDueTargets(coverage)).toEqual([
+    { kind: "hard", player: 15, dealer: 10 },
+    { kind: "hard", player: 16, dealer: 10 },
   ]);
 });
 
@@ -109,8 +109,8 @@ it("revokes mastery when the latest attempt is missed", () => {
     needsReview: true,
     mastered: false,
   });
-  expect(reviewDueSituations(coverage, session.config.rules)).toEqual([
-    "hard 16 vs 10",
+  expect(reviewDueTargets(coverage)).toEqual([
+    { kind: "hard", player: 16, dealer: 10 },
   ]);
 });
 
@@ -127,7 +127,7 @@ it("does not let a required correction retry clear review or confer mastery", ()
   });
 });
 
-it("formats pair and soft due situations like trainer opening misses", () => {
+it("preserves pair and soft cell identity in due targets", () => {
   const pairs = journal([[false]], {
     cards: [8, 8] as [number, number],
     dealer: 6,
@@ -139,24 +139,24 @@ it("formats pair and soft due situations like trainer opening misses", () => {
     20,
   );
   const coverage = chartCoverage([pairs, soft], pairs.config.rules);
-  expect(reviewDueSituations(coverage, pairs.config.rules)).toEqual([
-    "pair 16 vs 6",
-    "soft 17 vs 2",
+  expect(reviewDueTargets(coverage)).toEqual([
+    { kind: "pair", player: 8, dealer: 6 },
+    { kind: "soft", player: 6, dealer: 2 },
   ]);
 });
 
-it("formats pair aces with the trainer total of 12, not 22", () => {
+it("preserves pair aces identity in due targets", () => {
   const session = journal([[false]], {
     cards: [11, 11] as [number, number],
     dealer: 2,
   });
   const coverage = chartCoverage([session], session.config.rules);
-  expect(reviewDueSituations(coverage, session.config.rules)).toEqual([
-    "pair 12 vs 2",
+  expect(reviewDueTargets(coverage)).toEqual([
+    { kind: "pair", player: 11, dealer: 2 },
   ]);
 });
 
-it("classifies pairs as hard or soft when splitting is disabled", () => {
+it("preserves pair identity when splitting is disabled", () => {
   const config = { rules: { max_splits: 0 } };
   const eights = journal(
     [[true]],
@@ -171,9 +171,9 @@ it("classifies pairs as hard or soft when splitting is disabled", () => {
     20,
   );
   const coverage = chartCoverage([eights, aces], eights.config.rules);
-  expect(reviewDueSituations(coverage, eights.config.rules)).toEqual([
-    "hard 16 vs 6",
-    "soft 12 vs 2",
+  expect(reviewDueTargets(coverage)).toEqual([
+    { kind: "pair", player: 11, dealer: 2 },
+    { kind: "pair", player: 8, dealer: 6 },
   ]);
 });
 
@@ -184,7 +184,5 @@ it("ignores cells recorded under different table rules", () => {
     dealer_hits_soft_17: !session.config.rules.dealer_hits_soft_17,
   };
   expect(chartCoverage([session], otherRules)).toEqual({});
-  expect(
-    reviewDueSituations(chartCoverage([session], otherRules), otherRules),
-  ).toEqual([]);
+  expect(reviewDueTargets(chartCoverage([session], otherRules))).toEqual([]);
 });

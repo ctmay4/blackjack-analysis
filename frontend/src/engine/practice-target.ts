@@ -1,6 +1,3 @@
-import { evaluateHand, handKind } from "./cards";
-import type { Rules } from "./types";
-
 export interface PracticeTarget {
   kind: "hard" | "soft" | "pair";
   /** Hard total, soft non-ace card, or paired card value (ace = 11). */
@@ -81,22 +78,6 @@ const cardName = (value: number) => (value === 11 ? "A" : String(value));
 export function targetLabel(target: PracticeTarget): string {
   const cards = targetCards(target).map(cardName).join(", ");
   return `${target.kind === "hard" ? `Hard ${target.player}` : target.kind === "soft" ? `Soft ${target.player + 11}` : "Pair"} (${cards}) vs ${cardName(target.dealer)}`;
-}
-
-/**
- * The situation string TrainerSession uses for opening mistakes, e.g.
- * "soft 17 vs 2" for A6 and "pair 12 vs 2" for A,A. Missed-practice
- * filtering compares these strings, so the classification must be the
- * trainer's rule-aware one: pair aces total 12, and pairs classify as
- * hard/soft when splitting is disabled.
- */
-export function targetSituation(
-  target: PracticeTarget,
-  rules: Pick<Rules, "max_splits">,
-): string {
-  const cards = targetCards(target);
-  const kind = handKind(cards, rules.max_splits > 0);
-  return `${kind} ${evaluateHand(cards).total} vs ${target.dealer === 11 ? "A" : target.dealer}`;
 }
 
 export function chartTarget(

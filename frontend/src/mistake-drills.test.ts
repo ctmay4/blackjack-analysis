@@ -117,7 +117,11 @@ it("includes correct but not-yet-mastered opening cells in missed practice", asy
   );
   const state = await controller.start({ practice: "missed" });
   expect(state.stats.decisions).toBe(0);
-  expect((await trainer()).checkpoint().drillSituations).toEqual([key]);
+  expect((await trainer()).checkpoint().drillSituations).toBeUndefined();
+  expect((await trainer()).checkpoint().drillTargets).toEqual([
+    { kind: "soft", player: 8, dealer: 2 },
+  ]);
+  expect(situation(await trainer())).toBe(key);
 });
 
 it("keeps a correct pair of aces as a review-due missed target", async () => {
@@ -130,10 +134,15 @@ it("keeps a correct pair of aces as a review-due missed target", async () => {
   state = await playCorrectRound(controller, trainer, state);
   await controller.end(state);
   await controller.start({ practice: "missed" });
-  expect((await trainer()).checkpoint().drillSituations).toEqual([
-    "pair 12 vs 2",
+  expect((await trainer()).checkpoint().drillSituations).toBeUndefined();
+  expect((await trainer()).checkpoint().drillTargets).toEqual([
+    { kind: "pair", player: 11, dealer: 2 },
   ]);
-  expect(situation(await trainer())).toBe("pair 12 vs 2");
+  const dealt = await trainer();
+  expect(dealt.snapshot().hands[0].cards.map((card) => card.value)).toEqual([
+    11, 11,
+  ]);
+  expect(dealt.snapshot().dealer_cards[0]?.value).toBe(2);
 });
 
 it("keeps an unsplittable pair as a hard review-due missed target", async () => {
@@ -147,10 +156,17 @@ it("keeps an unsplittable pair as a hard review-due missed target", async () => 
   state = await playCorrectRound(controller, trainer, state);
   await controller.end(state);
   await controller.start({ practice: "missed", rules: { max_splits: 0 } });
-  expect((await trainer()).checkpoint().drillSituations).toEqual([
-    "hard 16 vs 6",
+  expect((await trainer()).checkpoint().drillSituations).toBeUndefined();
+  expect((await trainer()).checkpoint().drillTargets).toEqual([
+    { kind: "pair", player: 8, dealer: 6 },
   ]);
-  expect(situation(await trainer())).toBe("hard 16 vs 6");
+  // Assert the actual opening cards: 10,6 has the same "hard 16 vs 6"
+  // recommendation label but is a different chart cell.
+  const dealt = await trainer();
+  expect(dealt.snapshot().hands[0].cards.map((card) => card.value)).toEqual([
+    8, 8,
+  ]);
+  expect(dealt.snapshot().dealer_cards[0]?.value).toBe(6);
 });
 
 it("excludes mastered opening cells from missed practice", async () => {
@@ -173,6 +189,7 @@ it("excludes mastered opening cells from missed practice", async () => {
   await controller.end(state);
   await controller.start({ practice: "missed" });
   expect((await trainer()).checkpoint().drillSituations).toBeUndefined();
+  expect((await trainer()).checkpoint().drillTargets).toBeUndefined();
 });
 
 it("ignores archived situations unreachable under the selected rules", () => {

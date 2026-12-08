@@ -4,7 +4,7 @@ import { sessionConfig } from "./engine/session-config";
 import { seededRandom } from "./engine/cards";
 import type { TrainerCheckpoint } from "./engine/checkpoint";
 import type { Action, Rules } from "./engine/types";
-import { chartCoverage, reviewDueSituations } from "./chart-coverage";
+import { chartCoverage, reviewDueTargets } from "./chart-coverage";
 import type {
   ChartSection,
   SessionToken,
@@ -161,21 +161,22 @@ export class SessionController {
     const parsed = sessionConfig(config);
     return new TrainerSession(config, {
       random: seededRandom(this.entropy.seed()),
-      // Frequently missed targets opening mistakes plus retained cells that
-      // are not yet mastered under the new session's exact rules.
+      // Frequently missed targets opening mistakes (by situation) plus
+      // retained cells not yet mastered under the new session's exact
+      // rules (by opening cards, preserving chart-cell identity).
       drillSituations:
         parsed.practice === "missed"
           ? [
-              ...new Set([
-                ...sessions.flatMap((session) =>
+              ...new Set(
+                sessions.flatMap((session) =>
                   session.stats.openingMisses.map(([key]) => key),
                 ),
-                ...reviewDueSituations(
-                  chartCoverage(sessions, parsed.rules),
-                  parsed.rules,
-                ),
-              ]),
+              ),
             ]
+          : [],
+      drillTargets:
+        parsed.practice === "missed"
+          ? reviewDueTargets(chartCoverage(sessions, parsed.rules))
           : [],
     });
   }

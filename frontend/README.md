@@ -351,7 +351,9 @@ Frequently missed practice snapshots archived `openingMisses` when starting or
 replacing a session, including the session being replaced, and unions them with
 review-due cells from the same retained journals: seen cells under the new
 session's exact rules that need review or are not yet mastered (see the
-coverage status above). Archives are read in
+coverage status above). Review-due targets are matched by opening cards, not
+situation labels, so a pair cell is served as that pair even when splitting is
+disabled (where 8,8 and 10,6 share the hard-16 label). Archives are read in
 the same transaction as session creation, not on ordinary choices. Targets are
 stored separately from scores in an optional checkpoint field; older saves still
 restore unchanged. Current-session opening mistakes also become targets. Only

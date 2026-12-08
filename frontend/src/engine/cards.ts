@@ -61,9 +61,9 @@ export function evaluateHand(cards: readonly number[]) {
 }
 
 /**
- * Rule-aware hand classification shared by strategy recommendations and
- * drill targeting: a pair only counts as a pair when splitting is enabled,
- * otherwise the hand classifies by its soft/hard total.
+ * Rule-aware hand classification for strategy recommendations: a pair only
+ * counts as a pair when splitting is enabled, otherwise the hand classifies
+ * by its soft/hard total.
  */
 export function handKind(
   cards: readonly number[],

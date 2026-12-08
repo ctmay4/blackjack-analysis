@@ -2,8 +2,8 @@ import {
   openingTarget,
   parsePracticeTarget,
   targetKey,
-  targetSituation,
 } from "./engine/practice-target";
+import type { PracticeTarget } from "./engine/practice-target";
 import type { Rules } from "./engine/types";
 import type { SessionJournal } from "./session-history";
 
@@ -74,26 +74,25 @@ export function chartCoverage(
 }
 
 /**
- * Situation strings for seen cells that still need work under these rules:
- * needs review, or practiced but not yet mastered. Unseen and mastered cells
- * are excluded. Consumed by "frequently missed" practice at session start.
+ * Chart-cell targets for seen cells that still need work: needs review, or
+ * practiced but not yet mastered. Unseen and mastered cells are excluded.
+ * Targets preserve opening-card identity — unlike situation labels, they
+ * distinguish e.g. 8,8 from 10,6 when splitting is disabled — and are
+ * consumed by "frequently missed" practice at session start.
  */
-export function reviewDueSituations(
-  coverage: ChartCoverage,
-  rules: Pick<Rules, "max_splits">,
-): string[] {
-  return Object.entries(coverage)
-    .filter(([, cell]) => cell.needsReview || !cell.mastered)
-    .map(([key]) => {
-      const [kind, player, dealer] = key.split(":");
-      return targetSituation(
-        parsePracticeTarget({
-          kind,
-          player: Number(player),
-          dealer: Number(dealer),
-        }),
-        rules,
-      );
+export function reviewDueTargets(coverage: ChartCoverage): PracticeTarget[] {
+  return Object.keys(coverage)
+    .filter((key) => {
+      const cell = coverage[key];
+      return cell.needsReview || !cell.mastered;
     })
-    .sort();
+    .sort()
+    .map((key) => {
+      const [kind, player, dealer] = key.split(":");
+      return parsePracticeTarget({
+        kind,
+        player: Number(player),
+        dealer: Number(dealer),
+      });
+    });
 }
