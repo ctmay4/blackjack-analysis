@@ -274,6 +274,19 @@ describe("practice filtering", () => {
     expect(trainer.stats.rounds).toBe(1);
     expect(trainer.bankroll).toBeLessThanOrEqual(1025);
   });
+  it("finds a rare single-cell missed target in a one-deck shoe", () => {
+    // Regression: seed 7 exhausts the ordinary 10,000-candidate limit
+    // before dealing a pair of 2s against an ace from one deck.
+    const trainer = new TrainerSession(
+      { practice: "missed", rules: { decks: 1 } },
+      { random: seededRandom(7), drillSituations: ["pair 4 vs A"] },
+    );
+    expect(trainer.recommendation).toMatchObject({
+      handKind: "pair",
+      playerTotal: 4,
+      dealerCard: 11,
+    });
+  });
 });
 
 describe("failure atomicity and charts", () => {

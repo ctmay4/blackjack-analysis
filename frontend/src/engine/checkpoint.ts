@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { evaluateHand, physicalCard } from "./cards";
+import { parsePracticeTarget } from "./practice-target";
 import { sessionConfig } from "./session-config";
 import type { Config } from "./session-types";
 import { DEFAULT_RULES } from "./types";
@@ -127,6 +128,18 @@ const checkpoint = z.strictObject({
     .array(z.string().regex(/^(hard|soft|pair) \d{1,2} vs (A|[2-9]|10)$/))
     .max(1000)
     .optional(),
+  // Card-based review targets; per-kind ranges are checked again with
+  // parsePracticeTarget in parseCheckpoint below.
+  drillTargets: z
+    .array(
+      z.strictObject({
+        kind,
+        player: z.number().int().min(2).max(20),
+        dealer: z.number().int().min(2).max(11),
+      }),
+    )
+    .max(340)
+    .optional(),
   shoe: z.array(card).max(416),
   round,
   stats,
@@ -179,6 +192,10 @@ export function parseCheckpoint(input: unknown): TrainerCheckpoint {
   const config = sessionConfig(saved.config),
     state = saved.round,
     counts = saved.stats;
+  if (saved.drillTargets)
+    saved.drillTargets = saved.drillTargets.map((target) =>
+      parsePracticeTarget(target),
+    );
   const invalid = (condition: boolean, message: string) => {
     if (condition) throw new Error(`Invalid saved session: ${message}`);
   };

@@ -228,7 +228,9 @@ mode are inherited; session scores and bankroll restart normally.
 The coverage overlay reads retained journal rounds only when requested. It
 groups scored original two-card choices by matchup and exact table rules,
 including correction retries in the counts but not letting them clear a
-review flag. It does not count later hits, split-hand choices, or pending
+review flag. Status is Unseen, Practiced, Needs review, or Mastered (at
+least 5 attempts, at least 80% correct, and the last attempt correct; a later
+miss revokes it). It does not count later hits, split-hand choices, or pending
 delayed feedback. Coverage can be incomplete for legacy or pruned journals.
 
 Targets use the chart's representative two-card values: hard totals use 2 plus
@@ -346,11 +348,16 @@ initial precaching, gameplay/charts and opening/reloading work offline. No
 analytics are included.
 
 Frequently missed practice snapshots archived `openingMisses` when starting or
-replacing a session, including the session being replaced. Archives are read in
+replacing a session, including the session being replaced, and unions them with
+review-due cells from the same retained journals: seen cells under the new
+session's exact rules that need review or are not yet mastered (see the
+coverage status above). Review-due targets are matched by opening cards, not
+situation labels, so a pair cell is served as that pair even when splitting is
+disabled (where 8,8 and 10,6 share the hard-16 label). Archives are read in
 the same transaction as session creation, not on ordinary choices. Targets are
 stored separately from scores in an optional checkpoint field; older saves still
 restore unchanged. Current-session opening mistakes also become targets. Only
-scored opening mistakes qualify, not abandoned delayed choices or later/split
+scored opening decisions qualify, not abandoned delayed choices or later/split
 hand decisions. Unreachable targets under current rules are ignored; an empty
 pool falls back to all hands. Clearing history leaves active drill targets intact;
 future sessions no longer use the deleted archives. Targets are not weighted by

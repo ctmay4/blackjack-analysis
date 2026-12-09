@@ -302,7 +302,8 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
-.cell-coverage[data-status="review"] {
+.cell-coverage[data-status="review"],
+.cell-coverage[data-status="mastered"] {
   font-weight: 750;
 }
 @media (pointer: coarse) {

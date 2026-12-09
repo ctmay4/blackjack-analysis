@@ -4,7 +4,12 @@ import { parseCheckpoint } from "./checkpoint";
 import type { StatsCheckpoint, TrainerCheckpoint } from "./checkpoint";
 import { BlackjackGame, handValue, isBlackjack } from "./game";
 import { sessionConfig } from "./session-config";
-import { openingTarget, targetCards, targetKey } from "./practice-target";
+import {
+  openingTarget,
+  parsePracticeTarget,
+  targetCards,
+  targetKey,
+} from "./practice-target";
 import type { PracticeTarget } from "./practice-target";
 import { Strategy } from "./strategy";
 import type { Action, Recommendation } from "./types";
@@ -144,6 +149,8 @@ export interface TrainerOptions {
   random?: RandomSource;
   /** Archived opening mistakes; kept separate from this session's scores. */
   drillSituations?: string[];
+  /** Review-due chart cells, matched by opening cards (not situation labels). */
+  drillTargets?: PracticeTarget[];
   /** Prefer TrainerSession.restore() for this versioned hydration path. */
   checkpoint?: unknown;
 }
@@ -161,6 +168,7 @@ export class TrainerSession {
   private attempts: Attempt[] = [];
   private recorded = false;
   private readonly drillSituations: Set<string>;
+  private readonly drillTargets: PracticeTarget[];
 
   constructor(config: unknown = {}, options: TrainerOptions = {}) {
     const saved = Object.hasOwn(options, "checkpoint")
@@ -207,6 +215,14 @@ export class TrainerSession {
     this.drillSituations = new Set(
       archived.filter((key) => reachable.has(key)),
     );
+    this.drillTargets = [
+      ...new Map(
+        (saved?.drillTargets ?? options.drillTargets ?? []).map((target) => {
+          const parsed = parsePracticeTarget(target);
+          return [targetKey(parsed), parsed] as const;
+        }),
+      ).values(),
+    ];
     this.bankroll = saved ? saved.bankroll : this.configValue.bankroll;
     if (saved) {
       this.game.round = saved.round;
@@ -230,6 +246,9 @@ export class TrainerSession {
       customShoe: this.customShoe,
       ...(this.drillSituations.size
         ? { drillSituations: [...this.drillSituations] }
+        : {}),
+      ...(this.drillTargets.length
+        ? { drillTargets: this.drillTargets.map((target) => ({ ...target })) }
         : {}),
       shoe: this.game.shoe.snapshot(),
       round: structuredClone(this.round),
@@ -370,33 +389,37 @@ export class TrainerSession {
   private situation(recommendation: Recommendation) {
     return `${recommendation.handKind} ${recommendation.playerTotal} vs ${recommendation.dealerCard === 11 ? "A" : recommendation.dealerCard}`;
   }
+  /** Opening-card identity for a chart cell, independent of its label. */
+  private openingMatches(target: PracticeTarget): boolean {
+    const wanted = targetCards(target).sort((a, b) => a - b);
+    const actual = this.round.hands[0].cards
+      .map((card) => card.value)
+      .sort((a, b) => a - b);
+    return (
+      this.round.dealerCards[0].value === target.dealer &&
+      actual.length === 2 &&
+      actual.every((value, index) => value === wanted[index])
+    );
+  }
   private matchesPractice(): boolean {
     const practice = this.configValue.practice;
     if (
       practice === "all" ||
       (practice === "missed" &&
         this.stats.openingMisses.size === 0 &&
-        this.drillSituations.size === 0)
+        this.drillSituations.size === 0 &&
+        this.drillTargets.length === 0)
     )
       return true;
     const recommendation = this.recommendation;
     if (!recommendation) return false;
-    if (practice === "targeted") {
-      const target = this.configValue.target!;
-      const wanted = targetCards(target).sort((a, b) => a - b);
-      const actual = this.round.hands[0].cards
-        .map((card) => card.value)
-        .sort((a, b) => a - b);
-      return (
-        this.round.dealerCards[0].value === target.dealer &&
-        actual.length === 2 &&
-        actual.every((value, index) => value === wanted[index])
-      );
-    }
+    if (practice === "targeted")
+      return this.openingMatches(this.configValue.target!);
     if (practice === "missed")
       return (
         this.stats.openingMisses.has(this.situation(recommendation)) ||
-        this.drillSituations.has(this.situation(recommendation))
+        this.drillSituations.has(this.situation(recommendation)) ||
+        this.drillTargets.some((target) => this.openingMatches(target))
       );
     if (practice === "surrender") return recommendation.action === "surrender";
     return recommendation.handKind === practice;
@@ -408,7 +431,14 @@ export class TrainerSession {
     const randomState = random.getState?.();
     try {
       let matched = false;
-      const limit = this.configValue.practice === "targeted" ? 100_000 : 10_000;
+      // Targeted and missed pools can narrow to one rare cell (e.g. a pair
+      // of 2s against an ace in a single-deck shoe), which the ordinary
+      // limit can exhaust before it is ever dealt.
+      const limit =
+        this.configValue.practice === "targeted" ||
+        this.configValue.practice === "missed"
+          ? 100_000
+          : 10_000;
       for (let attempt = 0; attempt < limit; attempt++) {
         const cutCard =
           this.configValue.rules.decks *

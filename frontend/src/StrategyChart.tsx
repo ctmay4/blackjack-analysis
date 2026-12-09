@@ -126,7 +126,7 @@ export default function StrategyChart({
             ? "Practice coverage is unavailable. You can still use the strategy chart."
             : !coverage
               ? "Loading practice coverage…"
-              : "○ Unseen · ✓ Practiced · ! Needs review. Counts use retained, scored opening decisions with these table rules. The last opening attempt determines the status; a required retry does not clear a miss."}
+              : "○ Unseen · ✓ Practiced · ★ Mastered · ! Needs review. Counts use retained, scored opening decisions with these table rules. Mastered means at least 5 attempts, at least 80% correct, and the last attempt correct. The last opening attempt determines review status; a required retry does not clear a miss. Cells that are not mastered yet are included in Frequently missed practice."}
         </p>
       )}
       {chartMatchup && chartSection === chartName[chartMatchup.kind] && (
@@ -181,7 +181,9 @@ export default function StrategyChart({
                           ? "Unseen"
                           : cell.needsReview
                             ? "Needs review"
-                            : "Practiced";
+                            : cell.mastered
+                              ? "Mastered"
+                              : "Practiced";
                         const annotate = showCoverage && coverage !== null;
                         return (
                           <td
@@ -239,12 +241,14 @@ export default function StrategyChart({
                                       ? "unseen"
                                       : cell.needsReview
                                         ? "review"
-                                        : "practiced"
+                                        : cell.mastered
+                                          ? "mastered"
+                                          : "practiced"
                                   }
                                   aria-hidden="true"
                                 >
                                   {cell
-                                    ? `${cell.needsReview ? "!" : "✓"} ${cell.decisions}`
+                                    ? `${cell.needsReview ? "!" : cell.mastered ? "★" : "✓"} ${cell.decisions}`
                                     : "○"}
                                 </span>
                               )}

@@ -92,6 +92,10 @@ it("rejects invalid checkpoints rather than trusting browser data", () => {
     (value: typeof saved) => {
       value.shoe = new Array(417).fill(value.shoe[0]);
     },
+    (value: typeof saved) => {
+      // Soft targets store the non-ace card, so 10 is out of range.
+      value.drillTargets = [{ kind: "soft" as const, player: 10, dealer: 2 }];
+    },
   ]) {
     const value = structuredClone(saved);
     mutate(value);
