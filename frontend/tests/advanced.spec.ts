@@ -40,7 +40,7 @@ test("advanced drills score once, explain answers, and leave active practice unt
   ).toBeFocused();
 });
 
-test("counting drills reveal, score once, retain separate progress, and reset on close", async ({
+test("counting drills reveal, score once, retain separate saved progress, and reset only the current question on close", async ({
   page,
 }) => {
   await page.goto("/");
@@ -151,17 +151,94 @@ test("counting drills reveal, score once, retain separate progress, and reset on
   await expect(exercise.getByRole("table")).toHaveCount(0);
   await expect(readSaved(page)).resolves.toEqual(saved);
   await page.keyboard.press("Escape");
+  // Scores and the selected exercise persist; the in-progress sequence does not.
   await page.getByRole("button", { name: "Open advanced practice" }).click();
+  await expect(
+    exercise.getByText("1 correct / 1 scored", { exact: true }),
+  ).toBeVisible();
+  await expect(exercise.getByLabel("Current counting card")).toHaveText(
+    "No cards revealed",
+  );
+  await expect(exercise.getByRole("table")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "True count", exact: true }).click();
+  await expect(
+    conversion.getByText("1 correct / 2 scored", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Blackjack practice table" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  await dialog.getByRole("button", { name: "True count", exact: true }).click();
+  await expect(
+    conversion.getByText("1 correct / 2 scored", { exact: true }),
+  ).toBeVisible();
   await dialog
     .getByRole("button", { name: "Running count", exact: true })
     .click();
   await expect(
-    exercise.getByText("0 correct / 0 scored", { exact: true }),
+    exercise.getByText("1 correct / 1 scored", { exact: true }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "True count", exact: true }).click();
+  await expect(readSaved(page)).resolves.toEqual(saved);
+});
+
+test("advanced scores and settings persist across close and reload, and reset explicitly", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await startPractice(page);
+  const saved = await readSaved(page);
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("TC ≥4", { exact: true }).fill("9");
+  await dialog.getByLabel("Your bet in units").fill("100");
+  await dialog.getByRole("button", { name: "Check bet" }).click();
   await expect(
-    conversion.getByText("0 correct / 0 scored", { exact: true }),
+    dialog.getByText("0 correct / 1 scored", { exact: true }),
   ).toBeVisible();
+  await dialog.getByRole("button", { name: "Deviations", exact: true }).click();
+  const deviation = dialog.getByRole("region", {
+    name: "Deviation exercise",
+  });
+  await deviation.getByRole("button", { name: "Hit", exact: true }).click();
+  await expect(deviation).toContainText("correct / 1 scored");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  await expect(deviation).toContainText("correct / 1 scored");
+  await dialog.getByRole("button", { name: "Bet sizing", exact: true }).click();
+  await expect(dialog.getByLabel("TC ≥4", { exact: true })).toHaveValue("9");
+  await expect(
+    dialog.getByText("0 correct / 1 scored", { exact: true }),
+  ).toBeVisible();
+  await expect(readSaved(page)).resolves.toEqual(saved);
+
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Blackjack practice table" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  await dialog.getByRole("button", { name: "Bet sizing", exact: true }).click();
+  await expect(dialog.getByLabel("TC ≥4", { exact: true })).toHaveValue("9");
+  await expect(
+    dialog.getByText("0 correct / 1 scored", { exact: true }),
+  ).toBeVisible();
+
+  page.once("dialog", (confirm) => confirm.accept());
+  await dialog
+    .getByRole("button", { name: "Reset saved advanced progress" })
+    .click();
+  await expect(dialog.getByLabel("TC ≥4", { exact: true })).toHaveValue("8");
+  await expect(
+    dialog.getByText("0 correct / 0 scored", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  await expect(
+    dialog.getByText("0 correct / 0 scored", { exact: true }),
+  ).toBeVisible();
+  await expect(readSaved(page)).resolves.toEqual(saved);
 });
 
 test("worker estimates, cancellation, and accessible narrow layout", async ({

@@ -8,9 +8,20 @@ import {
   indexSource,
   simulationNames,
   simulationModes,
+  simulationRules,
+  validateRamp,
   validateSimulation,
 } from "./advanced-practice";
 import type { SimulationMessage, SimulationRequest } from "./advanced-practice";
+import { withAdvancedScore } from "./advanced-progress";
+import type {
+  AdvancedExercise,
+  AdvancedProgress,
+  AdvancedTab,
+  ExerciseScore,
+  SimulationPrediction,
+} from "./advanced-progress";
+import { sessionController } from "./session-controller";
 import { SimulationIntervals } from "./SimulationIntervals";
 import CountingPractice from "./CountingPractice";
 import "./advanced.css";
@@ -25,10 +36,12 @@ export default function AdvancedPractice({
   simulationOnly = false,
   active = true,
   onSimulation,
+  reloadKey = 0,
 }: {
   simulationOnly?: boolean;
   active?: boolean;
   onSimulation?: () => void;
+  reloadKey?: number;
 }) {
   const [tab, setTab] = useState(simulationOnly ? "ev" : "bet");
   const [rules, setRules] = useState({ ...defaultSimulationRules });
@@ -43,10 +56,22 @@ export default function AdvancedPractice({
     correct: 0,
     total: 0,
   });
+  const [runningScore, setRunningScore] = useState<ExerciseScore>({
+    correct: 0,
+    total: 0,
+  });
+  const [trueScore, setTrueScore] = useState<ExerciseScore>({
+    correct: 0,
+    total: 0,
+  });
+  const [progressReady, setProgressReady] = useState(false);
+  const [progressError, setProgressError] = useState("");
+  const [countingGeneration, setCountingGeneration] = useState(0);
   const [seed, setSeed] = useState(42);
   const [rounds, setRounds] = useState("1000");
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [prediction, setPrediction] = useState("uncertain");
+  const [prediction, setPrediction] =
+    useState<SimulationPrediction>("uncertain");
   const [message, setMessage] = useState<SimulationMessage | null>(null);
   const [lastRun, setLastRun] = useState<{
     result: Extract<SimulationMessage, { type: "result" }>;
@@ -55,6 +80,140 @@ export default function AdvancedPractice({
   } | null>(null);
   const [running, setRunning] = useState(false);
   const worker = useRef<Worker | null>(null);
+  const applyProgress = (data: AdvancedProgress) => {
+    setRunningScore(data.scores.runningCount);
+    setTrueScore(data.scores.trueCount);
+    setBetScore(data.scores.betSizing);
+    setDeviationScore(data.scores.deviations);
+    setRamp([...data.settings.ramp]);
+    setSeed(data.settings.simulation.seed);
+    setRounds(String(data.settings.simulation.rounds));
+    setPrediction(data.settings.simulation.prediction);
+    setRules({ ...data.settings.simulation.rules });
+    if (!simulationOnly) setTab(data.settings.tab);
+  };
+  const persistProgress = async (
+    update: (current: AdvancedProgress) => AdvancedProgress,
+  ): Promise<AdvancedProgress | null> => {
+    try {
+      const saved = await sessionController.updateAdvancedProgress(update);
+      setProgressError("");
+      return saved;
+    } catch (error) {
+      setProgressError(
+        error instanceof Error
+          ? error.message
+          : "Advanced practice could not be saved.",
+      );
+      return null;
+    }
+  };
+  const persistScore = (exercise: AdvancedExercise, correct: boolean) => {
+    void persistProgress((current) =>
+      withAdvancedScore(current, exercise, correct),
+    ).then((saved) => {
+      if (!saved) return;
+      if (exercise === "runningCount")
+        setRunningScore(saved.scores.runningCount);
+      else if (exercise === "trueCount") setTrueScore(saved.scores.trueCount);
+      else if (exercise === "betSizing") setBetScore(saved.scores.betSizing);
+      else setDeviationScore(saved.scores.deviations);
+    });
+  };
+  const persistSimulation = (
+    patch: Partial<AdvancedProgress["settings"]["simulation"]>,
+  ) => {
+    void persistProgress((current) => ({
+      ...current,
+      settings: {
+        ...current.settings,
+        simulation: { ...current.settings.simulation, ...patch },
+      },
+    }));
+  };
+  const changeRules = (next: typeof defaultSimulationRules) => {
+    setRules(next);
+    setMessage(null);
+    try {
+      simulationRules(next);
+    } catch {
+      return;
+    }
+    persistSimulation({ rules: { ...next } });
+  };
+  const loadProgress = async (): Promise<AdvancedProgress | null> => {
+    try {
+      const data = await sessionController.loadAdvancedProgress();
+      setProgressError("");
+      return data;
+    } catch (error) {
+      setProgressError(
+        error instanceof Error
+          ? error.message
+          : "Saved advanced practice could not be loaded.",
+      );
+      return null;
+    }
+  };
+  const resetProgress = () => {
+    if (
+      !window.confirm(
+        "Reset all saved advanced-practice scores and settings to their defaults? Your active practice and saved history will be kept.",
+      )
+    )
+      return;
+    void sessionController
+      .resetAdvancedProgress()
+      .then((saved) => {
+        setProgressError("");
+        applyProgress(saved);
+        setCountingGeneration((value) => value + 1);
+        setAnswer("");
+        setBetFeedback("");
+        setCount(countQuestion());
+        setQuestion(deviationQuestion());
+        setDeviationFeedback("");
+        setMessage(null);
+        setLastRun(null);
+      })
+      .catch((error: Error) => setProgressError(error.message));
+  };
+  useEffect(() => {
+    let cancelled = false;
+    void loadProgress().then((data) => {
+      if (cancelled) return;
+      if (data) applyProgress(data);
+      setProgressReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const reloadSeen = useRef(reloadKey);
+  useEffect(() => {
+    if (reloadKey === reloadSeen.current) return;
+    reloadSeen.current = reloadKey;
+    let cancelled = false;
+    void loadProgress().then((data) => {
+      if (data && !cancelled) applyProgress(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+  const wasActive = useRef(active);
+  useEffect(() => {
+    const becameActive = active && !wasActive.current;
+    wasActive.current = active;
+    if (!simulationOnly || !becameActive) return;
+    let cancelled = false;
+    void loadProgress().then((data) => {
+      if (data && !cancelled) applyProgress(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [active, simulationOnly]);
   useEffect(() => () => worker.current?.terminate(), []);
   useLayoutEffect(() => {
     if (active) return;
@@ -105,6 +264,7 @@ export default function AdvancedPractice({
     }
   };
   if (!active) return null;
+  if (!progressReady) return <p role="status">Loading advanced practice…</p>;
   return (
     <div
       className={`advanced-practice${simulationOnly ? " simulation-layout" : ""}`}
@@ -112,10 +272,24 @@ export default function AdvancedPractice({
       <p className="advanced-intro">
         Your active hand, basic-strategy scores, and history stay unchanged.
         {simulationOnly
-          ? " Your settings and last completed run stay here until you reload. Switching modes cancels any run in progress."
-          : " Exercise scores and settings reset when this overlay closes."}{" "}
+          ? " Your simulation settings are saved on this device and restored after reload; the last completed run stays only until reload. Switching modes cancels any run in progress."
+          : " Exercise scores and settings are saved on this device and remain when this overlay closes or you reload. The current question and feedback reset when the overlay closes."}{" "}
         Virtual units only; not betting advice.
       </p>
+      <p>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={resetProgress}
+        >
+          Reset saved advanced progress
+        </button>
+      </p>
+      {progressError && (
+        <p className="form-warning" role="alert">
+          {progressError}
+        </p>
+      )}
       {!simulationOnly && (
         <div
           className="advanced-choices"
@@ -133,9 +307,17 @@ export default function AdvancedPractice({
               key={id}
               className="button secondary"
               aria-pressed={tab === id}
-              onClick={() =>
-                id === "ev" && onSimulation ? onSimulation() : setTab(id)
-              }
+              onClick={() => {
+                if (id === "ev" && onSimulation) {
+                  onSimulation();
+                  return;
+                }
+                setTab(id as AdvancedTab);
+                void persistProgress((current) => ({
+                  ...current,
+                  settings: { ...current.settings, tab: id as AdvancedTab },
+                }));
+              }}
             >
               {label}
             </button>
@@ -149,7 +331,13 @@ export default function AdvancedPractice({
           use separate cards and supplied deck amounts, not your active session.
         </p>
       )}
-      <CountingPractice mode={tab} />
+      <CountingPractice
+        key={countingGeneration}
+        mode={tab}
+        runningScore={runningScore}
+        trueScore={trueScore}
+        onScore={(exercise, correct) => persistScore(exercise, correct)}
+      />
       <fieldset
         className="simulation-ramp"
         disabled={running}
@@ -172,12 +360,26 @@ export default function AdvancedPractice({
                 required
                 value={value}
                 onChange={(e) => {
-                  setRamp((old) =>
-                    old.map((n, j) => (j === i ? Number(e.target.value) : n)),
+                  const next = ramp.map((n, j) =>
+                    j === i ? Number(e.target.value) : n,
                   );
+                  setRamp(next);
                   setBetFeedback("");
                   setBetScore({ correct: 0, total: 0 });
                   setMessage(null);
+                  try {
+                    validateRamp(next);
+                  } catch {
+                    return;
+                  }
+                  void persistProgress((current) => ({
+                    ...current,
+                    scores: {
+                      ...current.scores,
+                      betSizing: { correct: 0, total: 0 },
+                    },
+                    settings: { ...current.settings, ramp: [...next] },
+                  }));
                 }}
               />
             </label>
@@ -197,10 +399,7 @@ export default function AdvancedPractice({
               try {
                 const expected = betUnits(count, ramp);
                 const correct = Number(answer) === expected;
-                setBetScore((old) => ({
-                  total: old.total + 1,
-                  correct: old.correct + Number(correct),
-                }));
+                persistScore("betSizing", correct);
                 setBetFeedback(
                   `${correct ? "Correct." : "Not quite."} Floor TC to ${Math.floor(count)}; your ramp calls for ${expected} units.`,
                 );
@@ -269,10 +468,7 @@ export default function AdvancedPractice({
                     question.count,
                   );
                   const correct = action === expected;
-                  setDeviationScore((old) => ({
-                    total: old.total + 1,
-                    correct: old.correct + Number(correct),
-                  }));
+                  persistScore("deviations", correct);
                   setDeviationFeedback(
                     `${correct ? "Correct." : "Not quite."} ${expected === "stand" ? "Stand" : "Hit"}: stand at TC ≥ ${question.target.index}, hit below it. This is index practice, not basic-strategy scoring.`,
                   );
@@ -326,8 +522,11 @@ export default function AdvancedPractice({
                 <select
                   value={prediction}
                   onChange={(e) => {
-                    setPrediction(e.target.value);
+                    setPrediction(e.target.value as SimulationPrediction);
                     setMessage(null);
+                    persistSimulation({
+                      prediction: e.target.value as SimulationPrediction,
+                    });
                   }}
                 >
                   <option value="uncertain">Uncertain</option>
@@ -347,6 +546,14 @@ export default function AdvancedPractice({
                   onChange={(e) => {
                     setRounds(e.target.value);
                     setMessage(null);
+                    const parsed = Number(e.target.value);
+                    if (
+                      Number.isInteger(parsed) &&
+                      parsed >= 1000 &&
+                      parsed <= 10000 &&
+                      parsed % 50 === 0
+                    )
+                      persistSimulation({ rounds: parsed });
                   }}
                 />
               </label>
@@ -370,8 +577,15 @@ export default function AdvancedPractice({
                       required
                       value={seed}
                       onChange={(e) => {
-                        setSeed(Number(e.target.value));
+                        const value = Number(e.target.value);
+                        setSeed(value);
                         setMessage(null);
+                        if (
+                          Number.isSafeInteger(value) &&
+                          value >= 0 &&
+                          value <= 0xffffffff
+                        )
+                          persistSimulation({ seed: value });
                       }}
                     />
                   </label>
@@ -379,10 +593,12 @@ export default function AdvancedPractice({
                     Decks
                     <select
                       value={rules.decks}
-                      onChange={(e) => {
-                        setRules({ ...rules, decks: Number(e.target.value) });
-                        setMessage(null);
-                      }}
+                      onChange={(e) =>
+                        changeRules({
+                          ...rules,
+                          decks: Number(e.target.value),
+                        })
+                      }
                     >
                       {[2, 4, 6, 8].map((n) => (
                         <option key={n} value={n}>
@@ -395,13 +611,12 @@ export default function AdvancedPractice({
                     Dealer soft 17
                     <select
                       value={String(rules.dealer_hits_soft_17)}
-                      onChange={(e) => {
-                        setRules({
+                      onChange={(e) =>
+                        changeRules({
                           ...rules,
                           dealer_hits_soft_17: e.target.value === "true",
-                        });
-                        setMessage(null);
-                      }}
+                        })
+                      }
                     >
                       <option value="false">Stand (S17)</option>
                       <option value="true">Hit (H17)</option>
@@ -416,26 +631,24 @@ export default function AdvancedPractice({
                       step="1"
                       required
                       value={Math.round((1 - rules.penetration) * 100)}
-                      onChange={(e) => {
-                        setRules({
+                      onChange={(e) =>
+                        changeRules({
                           ...rules,
                           penetration: (100 - Number(e.target.value)) / 100,
-                        });
-                        setMessage(null);
-                      }}
+                        })
+                      }
                     />
                   </label>
                   <label className="field">
                     Maximum splits
                     <select
                       value={rules.max_splits}
-                      onChange={(e) => {
-                        setRules({
+                      onChange={(e) =>
+                        changeRules({
                           ...rules,
                           max_splits: Number(e.target.value),
-                        });
-                        setMessage(null);
-                      }}
+                        })
+                      }
                     >
                       {[0, 1, 2, 3].map((n) => (
                         <option key={n} value={n}>
@@ -461,10 +674,9 @@ export default function AdvancedPractice({
                         <input
                           type="checkbox"
                           checked={rules[key]}
-                          onChange={(e) => {
-                            setRules({ ...rules, [key]: e.target.checked });
-                            setMessage(null);
-                          }}
+                          onChange={(e) =>
+                            changeRules({ ...rules, [key]: e.target.checked })
+                          }
                         />
                         {label}
                       </label>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { hiLo } from "./advanced-practice";
+import type { AdvancedExercise, ExerciseScore } from "./advanced-progress";
 import {
   runningCount,
   runningCountQuestion,
@@ -7,7 +8,20 @@ import {
   trueCountQuestion,
 } from "./counting-practice";
 
-export default function CountingPractice({ mode }: { mode: string }) {
+export default function CountingPractice({
+  mode,
+  runningScore,
+  trueScore,
+  onScore,
+}: {
+  mode: string;
+  runningScore: ExerciseScore;
+  trueScore: ExerciseScore;
+  onScore: (
+    exercise: Extract<AdvancedExercise, "runningCount" | "trueCount">,
+    correct: boolean,
+  ) => void;
+}) {
   const [cards, setCards] = useState(runningCountQuestion);
   const [shown, setShown] = useState(0);
   const [conversion, setConversion] = useState(trueCountQuestion);
@@ -15,8 +29,6 @@ export default function CountingPractice({ mode }: { mode: string }) {
   const [trueAnswer, setTrueAnswer] = useState("");
   const [runningFeedback, setRunningFeedback] = useState("");
   const [trueFeedback, setTrueFeedback] = useState("");
-  const [runningScore, setRunningScore] = useState({ correct: 0, total: 0 });
-  const [trueScore, setTrueScore] = useState({ correct: 0, total: 0 });
   const isRunning = mode === "running-count";
   if (!isRunning && mode !== "true-count") return null;
   const feedback = isRunning ? runningFeedback : trueFeedback;
@@ -80,11 +92,7 @@ export default function CountingPractice({ mode }: { mode: string }) {
             ? runningCount(cards)
             : trueCount(conversion.running, conversion.decks);
           const correct = Number(answer) === expected;
-          const setScore = isRunning ? setRunningScore : setTrueScore;
-          setScore((old) => ({
-            total: old.total + 1,
-            correct: old.correct + Number(correct),
-          }));
+          onScore(isRunning ? "runningCount" : "trueCount", correct);
           const explanation = isRunning
             ? `Final running count: ${signed(expected)}. Review the tags and cumulative count below.`
             : `${conversion.running} ÷ ${conversion.decks} = ${Number((conversion.running / conversion.decks).toFixed(4))}; floor toward negative infinity → ${expected}.`;

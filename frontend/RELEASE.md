@@ -68,6 +68,26 @@ WCAG scans.
 Latest advanced WebKit/mobile-Safari checks are configured but not run locally;
 this feature does not retroactively expand the 1.0 acceptance evidence.
 
+## Advanced-progress persistence follow-up
+
+Advanced exercise scores and settings (selected exercise, bet ramp, and
+simulation prediction, rounds, seed, and rules) now persist in a separate
+version-1 IndexedDB record, independently of the active checkpoint and
+history. Current questions/feedback and simulation runs remain transient.
+Full backups include the record as the optional `advancedProgress` field only
+when one exists; restoring a pre-persistence backup succeeds and clears saved
+advanced progress (restore replaces, never merges). A corrupt or
+future-version advanced record is reported without blocking active practice
+and is replaced only by the explicit confirmed reset.
+
+Local verification: 606 unit tests pass; formatting, production build, and
+aggregate build-size gates pass (144,799 gzip bytes JavaScript, 9,852 CSS).
+Chromium passes 86/86 browser tests (one header-layout timing assertion
+failed during the first full parallel run and passed isolated and on a full
+rerun); the configured Firefox subset passes 55/55. WebKit/mobile-Safari
+checks remain CI-only on this host and are not claimed as locally passed;
+this does not retroactively expand the 1.0 acceptance evidence.
+
 ## Repeatable checks
 
 Use the lockfile and the supported Node version (CI uses Node 22):

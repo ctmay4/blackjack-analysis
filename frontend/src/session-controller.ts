@@ -25,6 +25,13 @@ import {
 } from "./session-history";
 import type { SessionHistory, SessionJournal } from "./session-history";
 import type { SessionStore } from "./session-store";
+import {
+  AdvancedProgressFailure,
+  defaultAdvancedProgress,
+  parseAdvancedProgress,
+  storedAdvancedProgress,
+} from "./advanced-progress";
+import type { AdvancedProgress } from "./advanced-progress";
 
 export type SessionErrorCode =
   | "missing"
@@ -144,6 +151,8 @@ export class SessionController {
       if (error instanceof SessionError) throw error;
       if (error instanceof HistoryFailure)
         throw new SessionError("history", error.message);
+      if (error instanceof AdvancedProgressFailure)
+        throw new SessionError(error.code, error.message);
       if (error instanceof StorageFailure)
         throw new SessionError("storage", error.message);
       throw new SessionError(
@@ -185,6 +194,51 @@ export class SessionController {
       const value = await this.store.read();
       return value === null ? null : snapshot(decode(value));
     });
+  }
+  /** Advanced progress is independent: corrupt data here never blocks practice. */
+  loadAdvancedProgress(): Promise<AdvancedProgress> {
+    return this.run(async () =>
+      parseAdvancedProgress(await this.store.readAdvanced()),
+    );
+  }
+  /**
+   * Atomically merge one update into the latest stored record, so a stale
+   * tab/instance cannot erase scores or settings written by another.
+   */
+  updateAdvancedProgress(
+    update: (current: AdvancedProgress) => AdvancedProgress,
+  ): Promise<AdvancedProgress> {
+    return this.run(() =>
+      this.store.change((value, _history, _archives, rawAdvanced) => {
+        const currentProgress = parseAdvancedProgress(rawAdvanced);
+        let stored;
+        try {
+          stored = storedAdvancedProgress(update(currentProgress));
+        } catch {
+          throw new Error(
+            "Advanced practice could not be validated. No changes were saved.",
+          );
+        }
+        return {
+          value,
+          result: { scores: stored.scores, settings: stored.settings },
+          advanced: stored,
+        };
+      }),
+    );
+  }
+  /** Explicit recovery/reset; replaces even a corrupt record with defaults. */
+  resetAdvancedProgress(): Promise<AdvancedProgress> {
+    return this.run(() =>
+      this.store.change((value) => {
+        const stored = storedAdvancedProgress(defaultAdvancedProgress());
+        return {
+          value,
+          result: { scores: stored.scores, settings: stored.settings },
+          advanced: stored,
+        };
+      }),
+    );
   }
   start(config: unknown): Promise<Snapshot> {
     return this.run(() =>
@@ -351,10 +405,14 @@ export class SessionController {
       );
     });
   }
-  /** Consistent snapshot of all local practice data, including hidden cards. */
+  /**
+   * Consistent snapshot of all local practice data, including hidden cards.
+   * Saved advanced progress is included only when a record exists, so
+   * backups made before it was persisted keep their exact original shape.
+   */
   backup(): Promise<string> {
     return this.run(() =>
-      this.store.change((value, rawHistory, archives) => {
+      this.store.change((value, rawHistory, archives, rawAdvanced) => {
         const active = value === null ? null : decode(value);
         const history = parseHistory(rawHistory);
         history.sessions.push(...archives.map(parseArchive));
@@ -373,6 +431,10 @@ export class SessionController {
           );
         }
         parseHistory(history);
+        const advanced =
+          rawAdvanced === null || rawAdvanced === undefined
+            ? undefined
+            : storedAdvancedProgress(parseAdvancedProgress(rawAdvanced));
         return {
           value,
           result: JSON.stringify(
@@ -382,6 +444,7 @@ export class SessionController {
               exportedAt: this.now(),
               active: value,
               history,
+              ...(advanced ? { advancedProgress: advanced } : {}),
             },
             null,
             2,
@@ -402,10 +465,21 @@ export class SessionController {
           exportedAt: z.number().int().nonnegative().max(8640000000000000),
           active: z.unknown(),
           history: z.unknown(),
+          // Optional for backups made before advanced progress was saved.
+          advancedProgress: z.unknown().optional(),
         })
         .parse(JSON.parse(text));
       if (backup.active === undefined || backup.history == null)
         throw new Error("Backup is missing practice data.");
+      if (backup.advancedProgress === null)
+        throw new Error("Backup advanced practice is invalid.");
+      // Absent in an older backup: restore replaces, so progress clears.
+      const restoredAdvanced =
+        backup.advancedProgress === undefined
+          ? null
+          : storedAdvancedProgress(
+              parseAdvancedProgress(backup.advancedProgress),
+            );
       const active = backup.active === null ? null : decode(backup.active);
       const history = parseHistory(backup.history);
       if (
@@ -443,6 +517,7 @@ export class SessionController {
       return this.store.change(() => ({
         value: active ? saved(active) : null,
         history,
+        advanced: restoredAdvanced,
         clearArchives: true,
         restoredArchives,
         result: null,

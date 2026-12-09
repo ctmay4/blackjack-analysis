@@ -54,9 +54,10 @@ export default function BackupTools({
       <h3>Backup and export</h3>
       <p className="form-note">
         Full JSON backups include active practice (including hidden cards),
-        settings, and all saved history. History JSON includes retained reviews;
-        CSV contains ended-session summaries only. History exports cannot be
-        restored as backups. Files stay on your device; nothing is uploaded.
+        settings, all saved history, and saved advanced-practice progress when
+        present. History JSON includes retained reviews; CSV contains
+        ended-session summaries only. History exports cannot be restored as
+        backups. Files stay on your device; nothing is uploaded.
       </p>
       <div className="history-tools">
         <button
@@ -89,9 +90,11 @@ export default function BackupTools({
         </button>
       </div>
       <p className="form-note">
-        Restore replaces all local practice and history, not merges it. Download
-        a backup first. Maximum file size: 25 MiB. Existing tabs must reload
-        after restore.
+        Restore replaces all local practice, history, and saved
+        advanced-practice progress, not merges it. A backup made before advanced
+        progress was saved restores with that progress cleared. Download a
+        backup first. Maximum file size: 25 MiB. Existing tabs must reload after
+        restore.
       </p>
       <input
         ref={input}
@@ -109,7 +112,7 @@ export default function BackupTools({
             const text = await file.text();
             if (
               !window.confirm(
-                "Replace ALL local practice and saved history with this backup? This cannot be undone. Download a backup first. Other tabs must reload.",
+                "Replace ALL local practice, saved history, and saved advanced-practice progress with this backup? This cannot be undone. Download a backup first. Other tabs must reload.",
               )
             )
               return;

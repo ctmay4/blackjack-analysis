@@ -147,10 +147,11 @@ it("keeps old state on save failures, never committing partially scored choices"
   const initial = await controller.start({});
   const failedStore: SessionStore = {
     read: () => store.read(),
+    readAdvanced: () => store.readAdvanced(),
     readHistory: () => store.readHistory(),
     change: (operation, includeArchives) =>
-      store.change((value, history, archives) => {
-        operation(value, history, archives);
+      store.change((value, history, archives, advanced) => {
+        operation(value, history, archives, advanced);
         throw new StorageFailure();
       }, includeArchives),
   };
