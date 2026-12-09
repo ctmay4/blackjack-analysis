@@ -42,6 +42,9 @@ test("simulation replaces practice, supports custom rules, and preserves the act
     .getByRole("region", { name: "Expected value exercise" })
     .boundingBox();
   expect(exercise!.x).toBeGreaterThan(ramp!.x + ramp!.width);
+  // The ramp shares the exercise section's row (fieldset margin aside);
+  // it must not be pushed below the tall section.
+  expect(Math.abs(ramp!.y - exercise!.y)).toBeLessThan(40);
   expect(exercise!.width).toBeGreaterThan(600);
   const options = workspace.getByRole("group", {
     name: "Optional table rules",

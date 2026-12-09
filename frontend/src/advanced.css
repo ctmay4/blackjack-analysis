@@ -125,7 +125,11 @@
     gap: 0 1.5rem;
     align-items: start;
   }
-  .simulation-layout .advanced-intro {
+  /* Span the intro/reset/error paragraphs full width so sparse
+     auto-placement flows down to the ramp and simulation section, which
+     then share a row. Without this, the reset paragraph takes the ramp's
+     cell and pushes it below the tall simulation section. */
+  .simulation-layout > p {
     grid-column: 1 / -1;
   }
   .simulation-layout > .simulation-ramp {
@@ -133,7 +137,6 @@
   }
   .simulation-layout > section {
     grid-column: 2;
-    grid-row: 2;
   }
   .simulation-layout .advanced-ramp {
     grid-template-columns: 1fr 1fr;
