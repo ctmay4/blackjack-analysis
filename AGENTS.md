@@ -9,9 +9,9 @@ For architecture, storage, and testing detail, `frontend/README.md` is
 authoritative; the root `README.md` describes user-facing behaviour. Read the
 relevant sections before changing those areas.
 
-## Current state (after PRs #1 and #2, master `64ba529`)
+## Current state (after PR #4, master `10b682d`)
 
-- PR #1 consolidated the UI: `src/App.tsx` is orchestration only (553 lines);
+- PR #1 consolidated the UI: `src/App.tsx` is orchestration only (560 lines);
   views live in `AppHeader`, `PracticeWorkspace`, `SetupScreen`,
   `SetupOptions`, `Settings`, `StrategyChart`, `Stats`, `Help`, `Card`,
   `Modal`; shortcuts in `usePracticeKeyboard`; labels in `practice-labels.ts`;
@@ -21,7 +21,17 @@ relevant sections before changing those areas.
   `compact-desktop`, `header`. The `mockup/` prototype was deleted; see Git
   history if needed.
 - PR #2 added per-cell mastery and review-due drills (details below).
-- 576 unit tests; Chromium (84) and Firefox (subset) Playwright locally,
+- PR #4 persisted advanced-practice progress: scores (running/true count, bet
+  sizing, deviations) and settings (tab, ramp, simulation
+  prediction/rounds/seed/rules) live in a separate version-1
+  `advanced-progress` IndexedDB record (`src/advanced-progress.ts`), merged
+  atomically via `SessionStore.change`/`updateAdvancedProgress`. Full backups
+  include it as the optional `advancedProgress` field only when a record
+  exists; older backups restore with it cleared (restore replaces, never
+  merges). Corrupt/future records never block active practice and are
+  replaced only by the explicit confirmed reset. Current questions/feedback
+  and simulation runs remain transient.
+- 606 unit tests; Chromium (86) and Firefox (subset) Playwright locally,
   WebKit/mobile Safari in CI only (this host cannot launch WebKit).
 
 ## Invariants — hard-won, do not regress
@@ -29,7 +39,12 @@ relevant sections before changing those areas.
 - **Persistence:** checkpoints are format 1. New fields must be optional so
   older saves/backups restore unchanged; validate with the bounded Zod
   schemas in `src/engine/checkpoint.ts`. Never render checkpoints directly —
-  UI uses masked snapshots (`TrainerSession.snapshot()`).
+  UI uses masked snapshots (`TrainerSession.snapshot()`). Advanced progress
+  is a separate version-1 record, not part of the checkpoint: save by
+  merging into the latest stored record inside one store transaction (never
+  whole-object writes from a stale tab/instance), keep the backup field
+  optional, and never let corrupt advanced data block or alter the active
+  session — explicit reset is its only recovery overwrite.
 - **Coverage/mastery:** chart coverage is derived from retained journals
   (latest 200 rounds per archived session; whole-session counters survive
   pruning), filtered by exact table rules. Correction retries count as
@@ -53,12 +68,8 @@ relevant sections before changing those areas.
 
 ## Next steps, in priority order
 
-1. **Persist advanced-practice progress** (`src/AdvancedPractice.tsx` scores
-   and settings currently reset when the overlay closes). Store via the
-   existing IndexedDB layer with backward-compatible optionals; decide
-   explicitly whether backups include it, and update the README statements
-   that say advanced scores reset on close.
-   - Then expand Hi-Lo deviation drills beyond the initial four stand/hit
+1. **Expand advanced-practice drills** (persistence landed in PR #4):
+   - Expand Hi-Lo deviation drills beyond the initial four stand/hit
      indices in `src/advanced-practice.ts` (keep the Wizard of Odds / Don
      Schlesinger attribution and explicit assumptions), and add a
      deck-estimation drill — true-count conversion currently supplies
