@@ -67,6 +67,9 @@ Browser eviction/site-data deletion can remove both caches and saved practice.
 - `src/session-store.ts`: IndexedDB active-session/history store. Read/compare/write
   mutations happen in a single transaction across tabs. Promises resolve only
   after commit, never merely after an individual write request succeeds.
+- `src/advanced-progress.ts`: version-1 advanced scores/settings kept under a
+  separate store key; merging a score/setting update into the latest stored
+  record happens inside the same transactional store `change` operation.
 - `src/App.tsx`: app orchestration only — session load/mutate lifecycle, overlay
   and mode state, chart-loading effects, and composing the views below. It
   renders masked snapshots rather than reading engine internals.
@@ -156,9 +159,16 @@ and accessibility; it is configured for all four browser projects.
 
 The header’s **Advanced practice** button opens `src/AdvancedPractice.tsx` before
 or during practice without replacing, scoring, or modifying the active session.
-Advanced quiz scores and settings live only in the overlay and reset on close;
-there is no save-schema, backup, or history change. Expected value opens the
-separate full-page Simulation mode instead of another overlay exercise.
+Exercise scores and settings are saved in IndexedDB (see Browser storage), so
+they remain when the overlay closes or the app reloads; they are not part of
+the active checkpoint or session history. **Reset saved advanced progress**
+(confirmed) restores defaults without touching active practice or history.
+Only valid settings are written—for example, an invalid intermediate ramp or
+seed stays on screen but the last valid value is restored on reopen—and
+changing a valid ramp resets the bet-sizing score, as it did in-memory.
+Current questions, revealed counting cards, answers, and feedback are not
+saved and reset on close. Expected value opens the separate full-page
+Simulation mode instead of another overlay exercise.
 
 - Running count reveals ten cards one at a time from a separate fresh shuffled
   single deck, starting at zero. Checking unlocks a per-card Hi-Lo tag/cumulative
@@ -166,9 +176,11 @@ separate full-page Simulation mode instead of another overlay exercise.
 - True-count conversion supplies a running count (−20 to +20) and decks remaining
   (0.5–6 in half-deck increments). Divide and floor toward negative infinity,
   including negative counts. This does not test deck estimation. Both counting
-  drills score each question once, retain separate scores across exercise changes,
-  and reset on overlay close. Helpers live in `src/counting-practice.ts`, UI in
-  `src/CountingPractice.tsx`; neither touches the active shoe or storage.
+  drills score each question once and retain separate scores across exercise
+  changes, overlay close, and reload; the current sequence/conversion and its
+  feedback reset on close. Helpers live in `src/counting-practice.ts`, UI in
+  `src/CountingPractice.tsx`; neither touches the active shoe or session, and
+  only the parent overlay writes the separate advanced-progress record.
 - Bet sizing uses a configurable nondecreasing five-bucket ramp (TC ≤0, 1, 2, 3,
   ≥4), 1–100 whole base units. Counts are floored toward negative infinity before
   bucket lookup. This is a drill, not an optimized betting recommendation.
@@ -204,17 +216,20 @@ mode, preserving saved practice and suppressing gameplay shortcuts. Timed
 challenges pause and require manual resume. Desktop simulation uses a wide grid;
 mobile stacks the controls. The seed and table rules are under Advanced settings.
 Switching modes cancels a running worker but retains settings and the last
-completed run until reload. The plot shows the mean, interval, and break-even
-reference; the table provides exact displayed values. No storage/backup schema
-changes are needed.
+completed run. Settings (ramp, prediction, rounds, seed, and rules) persist
+across reload and in full backups; the last completed run and worker progress
+do not. The plot shows the mean, interval, and break-even reference; the table
+provides exact displayed values.
 `tests/simulation-mode.spec.ts` covers custom rules, saved-hand isolation,
 keyboard isolation, desktop width, accessibility, narrow/large-text reflow,
-and the default mode after refresh.
+settings persistence versus last-run reset, and the default mode after refresh.
 
-Tests: `src/advanced-practice.test.ts` and `tests/advanced.spec.ts` cover ramp/index
-boundaries, deterministic simulation, flat-ramp equivalence, uncertainty,
-score-once behavior, saved-session isolation, worker results/cancellation, focus,
-narrow reflow, and WCAG scans. Browser coverage is configured for all four projects.
+Tests: `src/advanced-practice.test.ts`, `src/advanced-progress*.test.ts`, and
+`tests/advanced.spec.ts` cover ramp/index boundaries, deterministic simulation,
+flat-ramp equivalence, uncertainty, score-once behavior, saved-session
+isolation, advanced persistence across close/reload and explicit reset,
+worker results/cancellation, focus, narrow reflow, and WCAG scans. Browser
+coverage is configured for all four projects.
 
 ## Chart drills
 
@@ -258,6 +273,17 @@ its bounded journal, not the whole archive. Ending/replacing a session writes it
 archive and deletes/replaces active state in the same transaction. History reads
 use one consistent read-only transaction across metadata and archives.
 
+The same store's `advanced-progress` key holds a separately versioned
+(version 1) record of advanced exercise scores and settings. A missing key is
+the pre-persistence state and loads as defaults, so existing saves need no
+migration. Score and setting saves merge into the latest stored record inside
+one readwrite transaction, so concurrent tabs cannot lose each other's
+updates; displays are not live-synced, so reload to see another tab's values.
+A corrupt or future-version advanced record is reported in Advanced practice
+and left untouched until **Reset saved advanced progress** explicitly replaces
+it; it never blocks loading or playing the active session. Clearing history
+and discarding a saved session preserve advanced progress.
+
 Each archive retains full session counters/settings, timestamps, ending reason,
 settled bankroll/profit, and up to 200 recent rounds. Reviews include dealer/player
 cards, outcomes, split-hand indices, chosen/recommended actions, explanations,
@@ -277,7 +303,8 @@ Schemas bound/validate cards, ranks/values, counters, settings, round structure,
 settlements, and delayed-feedback state before hydration. Future versions are
 rejected conservatively instead of overwritten. Corrupt/unsupported data remains
 untouched until explicit recovery: **Discard saved session** affects the active
-record, while confirmed **Delete saved history** removes archives and repairs
+record, **Reset saved advanced progress** affects only the advanced record,
+while confirmed **Delete saved history** removes archives and repairs
 unreadable history metadata without changing active hands or scores. If metadata
 is valid, history deletion also preserves the current review journal.
 Storage failures are visible; there is no silent unsaved-memory fallback.
@@ -365,17 +392,20 @@ mistake count and do not imply replaying exact cards or old recommendations.
 
 Pages publishing, session history/review, and cross-session mistake drills are
 implemented. Full JSON backup/restore and JSON/CSV history exports are available
-in Saved history. Backups include active checkpoints/RNG, journals and all archives;
-restore validates before atomically replacing all local data and assigns a fresh
-active identity to reject stale-tab actions. Restore does not merge; download a
-backup first and reload other tabs afterward. Files are limited to 25 MiB on
+in Saved history. Backups include active checkpoints/RNG, journals and all archives,
+plus saved advanced progress when a record exists (the optional
+`advancedProgress` field, absent from backups made before it was saved).
+Restore validates before atomically replacing all local data—including
+advanced progress—and assigns a fresh active identity to reject stale-tab
+actions. Because restore does not merge, an older backup without that field
+restores with advanced progress cleared to defaults. Download a backup
+first and reload other tabs afterward. Files are limited to 25 MiB on
 import. History JSON is a review report, while CSV contains ended-session
 summaries (accuracy as a fraction, settled profit); neither is a restore format.
 CSV text fields are quoted and spreadsheet-formula prefixes neutralized.
 Initial bet-sizing, selected Hi-Lo deviation, and EV prediction/simulation
 exercises are available in Advanced practice (see above). Remaining feature work
-includes expanded progression, more indices, and optional saved
-advanced progress. Follow-up
+includes expanded progression and more indices. Follow-up
 verification includes latest-feature WebKit/mobile Safari, real-device,
 screen-reader, and performance coverage; Chromium/Firefox automation covers the
 current advanced exercises.

@@ -6,6 +6,14 @@ test("downloads backup and history exports, cancels restore, then restores exact
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start practice" }).click();
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  const advanced = page.getByRole("dialog");
+  await advanced.getByLabel("Your bet in units").fill("100");
+  await advanced.getByRole("button", { name: "Check bet" }).click();
+  await expect(
+    advanced.getByText("0 correct / 1 scored", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Open saved history" }).click();
   const before = await readSaved(page);
   const downloadPromise = page.waitForEvent("download");
@@ -16,6 +24,11 @@ test("downloads backup and history exports, cancels restore, then restores exact
   const buffer = await readFile((await download.path())!);
   const backup = JSON.parse(buffer.toString());
   expect(backup.active.trainer).toEqual(before!.trainer);
+  expect(backup.advancedProgress.version).toBe(1);
+  expect(backup.advancedProgress.scores.betSizing).toEqual({
+    correct: 0,
+    total: 1,
+  });
   for (const kind of ["JSON", "CSV"]) {
     const event = page.waitForEvent("download");
     await page.getByRole("button", { name: `Export history ${kind}` }).click();
@@ -48,6 +61,27 @@ test("downloads backup and history exports, cancels restore, then restores exact
   expect(restored!.id).not.toBe(before!.id);
   await page.keyboard.press("Escape");
   await page.reload();
+  expect((await readSaved(page))!.trainer).toEqual(before!.trainer);
+
+  // A pre-persistence backup has no advanced field: it still restores active
+  // practice, and restoring replaces (clears) saved advanced progress.
+  await page.getByRole("button", { name: "Open saved history" }).click();
+  const old = JSON.parse(buffer.toString());
+  delete old.advancedProgress;
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByLabel("Backup file").setInputFiles({
+    name: "old-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(old)),
+  });
+  await expect(
+    page.getByRole("region", { name: "Backup and export" }).getByRole("status"),
+  ).toContainText("Backup restored");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Open advanced practice" }).click();
+  await expect(
+    page.getByRole("dialog").getByText("0 correct / 0 scored", { exact: true }),
+  ).toBeVisible();
   expect((await readSaved(page))!.trainer).toEqual(before!.trainer);
 });
 

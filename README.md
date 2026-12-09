@@ -110,7 +110,12 @@ Open **Advanced practice** (∑ in the header) for:
 - **Expected value:** opens the full-page Simulation mode described below.
 
 Advanced exercises do not affect basic-strategy sessions or saved scores. Their
-scores and settings reset when the overlay closes.
+exercise scores and settings (exercise, bet ramp, and simulation seed, rounds,
+prediction, and rules) are saved on this device and remain when the overlay
+closes or you reload. A question in progress—including revealed counting
+cards, your answer, and feedback—resets when the overlay closes. Use **Reset
+saved advanced progress** to return scores and settings to their defaults;
+active practice and history are kept.
 
 ### Simulation mode
 
@@ -131,7 +136,8 @@ initial round with approximate 95% intervals in a plot and exact-value table.
 Full assumptions appear in the
 workspace; results are not exact EV, risk-of-ruin estimates, or guaranteed profit.
 Leaving Simulation mode cancels an in-progress run. Settings and the last
-completed run stay available when switching modes, but reset on reload. Simulation
+completed run stay available when switching modes; settings are also restored
+after reload, but the last completed run resets on reload. Simulation
 never changes saved practice or history.
 
 ## Session saving and privacy
@@ -148,10 +154,12 @@ that session without re-scoring choices or changing future shuffles.
   Unfinished rounds do not count toward settled outcomes or profit; pending
   delayed-feedback choices appear as unscored in review.
 - **Saved history → Backup and export** provides full JSON backup/restore and
-  JSON/CSV reports. Restore validates the backup (maximum 25 MiB), then replaces
-  local practice and history after confirmation—it does not merge. Download a
-  current backup first and reload other open tabs afterward. Report exports are
-  not restorable backups.
+  JSON/CSV reports. Full backups also include saved advanced-practice progress
+  when present. Restore validates the backup (maximum 25 MiB), then replaces
+  local practice, history, and advanced progress after confirmation—it does
+  not merge. A backup made before advanced progress was saved still restores,
+  with saved advanced progress cleared. Download a current backup first and
+  reload other open tabs afterward. Report exports are not restorable backups.
 - Data stays in this browser/profile and site origin. Different ports, hostnames,
   and the published site have separate saves. Backups can transfer progress to
   another device, but there is no automatic cross-device synchronization.
@@ -213,4 +221,4 @@ backup/restore, cross-browser behavior, accessibility, and responsive layouts.
 
 - Expanded progression exercises.
 - More Hi-Lo deviation drills beyond the initial four stand/hit indices.
-- Potential additions: saved advanced-practice progress and risk-of-ruin analysis.
+- Potential additions: risk-of-ruin analysis.

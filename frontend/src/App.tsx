@@ -42,6 +42,7 @@ export default function App() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const overlayOpener = useRef<HTMLElement | null>(null);
   const [mode, setMode] = useState<StudioMode>("practice");
+  const [advancedReloadKey, setAdvancedReloadKey] = useState(0);
   const timed = useTimedPractice(
     state?.session_id,
     mode === "simulation" || !!overlay || loading || !!error,
@@ -325,7 +326,11 @@ export default function App() {
           hidden={mode !== "simulation"}
         >
           <h1>Simulation</h1>
-          <AdvancedPractice simulationOnly active={mode === "simulation"} />
+          <AdvancedPractice
+            simulationOnly
+            active={mode === "simulation"}
+            reloadKey={advancedReloadKey}
+          />
         </section>
         {mode === "simulation" ? null : loading ? (
           <div className="loading-state" role="status">
@@ -398,6 +403,7 @@ export default function App() {
           )}
           {overlay === "advanced" && (
             <AdvancedPractice
+              reloadKey={advancedReloadKey}
               onSimulation={() => {
                 setOverlay(null);
                 setMode("simulation");
@@ -449,6 +455,7 @@ export default function App() {
             <History
               onClear={async () => {
                 await mutate(() => sessionController.load());
+                setAdvancedReloadKey((value) => value + 1);
               }}
             />
           )}
