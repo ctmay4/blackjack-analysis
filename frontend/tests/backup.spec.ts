@@ -6,6 +6,10 @@ test("downloads backup and history exports, cancels restore, then restores exact
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start practice" }).click();
+  // Header tools are dropped while the start mutation is busy; wait for it.
+  await expect(
+    page.getByRole("region", { name: "Blackjack practice table" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Open advanced practice" }).click();
   const advanced = page.getByRole("dialog");
   await advanced.getByLabel("Your bet in units").fill("100");
@@ -90,6 +94,9 @@ test("invalid import reports an error without erasing practice", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start practice" }).click();
+  await expect(
+    page.getByRole("region", { name: "Blackjack practice table" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Open saved history" }).click();
   const before = await readSaved(page);
   page.once("dialog", (dialog) => dialog.accept());
@@ -113,6 +120,9 @@ test("backup transfers history and deterministic future play to an isolated prof
   await page.getByRole("button", { name: "View session summary ↗" }).click();
   await page.getByRole("button", { name: "End session", exact: false }).click();
   await page.getByRole("button", { name: "Start practice" }).click();
+  await expect(
+    page.getByRole("region", { name: "Blackjack practice table" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Open saved history" }).click();
   const event = page.waitForEvent("download");
   await page
